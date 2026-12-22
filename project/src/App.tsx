@@ -22,12 +22,23 @@ import { SuccessPage } from '@/pages/SuccessPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { ForecastPage } from '@/pages/ForecastPage';
 import { LurePickerPage } from '@/pages/LurePickerPage';
-import { COMPARE_LIMIT, LanguageContext, requiresAccount, themeOptions } from '@/lib/ui';
+import { DiaryPage } from '@/pages/DiaryPage';
+import { WatersPage } from '@/pages/WatersPage';
+import { WaterPage } from '@/pages/WaterPage';
+import { FishGuidePage } from '@/pages/FishGuidePage';
+import { AcademyPage } from '@/pages/AcademyPage';
+import { TripCalendarPage } from '@/pages/TripCalendarPage';
+import { BiteCalendarPage } from '@/pages/BiteCalendarPage';
+import { RigBuilderPage } from '@/pages/RigBuilderPage';
+import { ToolsPage } from '@/pages/ToolsPage';
+import { LineCalculatorPage } from '@/pages/LineCalculatorPage';
+import { GroundbaitCalculatorPage } from '@/pages/GroundbaitCalculatorPage';
+import { BaitPickerPage } from '@/pages/BaitPickerPage';
+import { PackingListPage } from '@/pages/PackingListPage';
+import { COMPARE_LIMIT, LanguageContext, themeOptions } from '@/lib/ui';
 import type { CartItem, LinkedAccount, OrderDetails, SectionId, Theme, View } from '@/lib/ui';
 
 type AssistantSeed = { text: string; nonce: number } | null;
-/** Target the guest tried to open before signing in; opened right after the account is linked. */
-type PendingAccess = { view: View } | { section: SectionId } | null;
 
 export default function App() {
   const [view, setView] = useState<View>('home');
@@ -64,6 +75,14 @@ export default function App() {
     }
   });
   const [mapFocus, setMapFocus] = useState<{ id: string | null; nonce: number }>({ id: null, nonce: 0 });
+  const [activeWaterId, setActiveWaterId] = useState<string | null>(null);
+  const [fishGuideId, setFishGuideId] = useState<FishId | null>(null);
+  const [diarySeed, setDiarySeed] = useState<{ waterId?: string; fishId?: FishId; nonce: number } | null>(null);
+  const diaryNonce = useRef(0);
+  const [tripSeed, setTripSeed] = useState<{ date: string; nonce: number } | null>(null);
+  const tripNonce = useRef(0);
+  const [baitSeed, setBaitSeed] = useState<FishId | null>(null);
+  const [rigSeed, setRigSeed] = useState<FishId | null>(null);
   const [account, setAccount] = useState<LinkedAccount | null>(() => {
     try {
       const saved = localStorage.getItem('kliov-account');
@@ -89,8 +108,6 @@ export default function App() {
     }
   });
   const [accountOpen, setAccountOpen] = useState(false);
-  /** Section the guest tried to open; opened automatically after they sign in. */
-  const [pendingAccess, setPendingAccess] = useState<PendingAccess>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantSeed, setAssistantSeed] = useState<AssistantSeed>(null);
   const seedNonce = useRef(0);
@@ -168,54 +185,22 @@ export default function App() {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const navigate = useCallback(
-    (nextView: View) => {
-      if (requiresAccount(nextView) && !account) {
-        setPendingAccess({ view: nextView });
-        setAccountOpen(true);
-        return;
-      }
-      setView(nextView);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [account],
-  );
-
-  // If the account is unlinked while a registered-only section is open, leave it.
-  useEffect(() => {
-    if (!account && requiresAccount(view)) setView('home');
-  }, [account, view]);
+  const navigate = useCallback((nextView: View) => {
+    setView(nextView);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const closeAccountDialog = useCallback(() => {
     setAccountOpen(false);
-    setPendingAccess(null);
   }, []);
 
-  const handleAccountLink = useCallback(
-    (linked: LinkedAccount) => {
-      setAccount(linked);
-      setAccountOpen(false);
-      if (!pendingAccess) return;
-      if ('view' in pendingAccess) {
-        setView(pendingAccess.view);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        const target = pendingAccess.section;
-        setView('home');
-        window.setTimeout(
-          () => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-          120,
-        );
-      }
-      setPendingAccess(null);
-    },
-    [pendingAccess],
-  );
+  const handleAccountLink = useCallback((linked: LinkedAccount) => {
+    setAccount(linked);
+    setAccountOpen(false);
+  }, []);
 
   const handleAccountUnlink = useCallback(() => {
     setAccount(null);
-    setPendingAccess(null);
-    setView((current) => (requiresAccount(current) ? 'home' : current));
   }, []);
 
   const goToCatalog = useCallback(() => {
@@ -282,6 +267,60 @@ export default function App() {
     [navigate],
   );
 
+  const openWater = useCallback(
+    (waterId: string) => {
+      setActiveWaterId(waterId);
+      navigate('water');
+    },
+    [navigate],
+  );
+
+  const openFishGuide = useCallback(
+    (fishId?: FishId) => {
+      setFishGuideId(fishId ?? null);
+      navigate('fish-guide');
+    },
+    [navigate],
+  );
+
+  const goToDiary = useCallback(
+    (waterId?: string, fishId?: FishId) => {
+      diaryNonce.current += 1;
+      setDiarySeed({ waterId, fishId, nonce: diaryNonce.current });
+      navigate('diary');
+    },
+    [navigate],
+  );
+
+  const goToTripCalendar = useCallback(
+    (date?: string) => {
+      if (date) {
+        tripNonce.current += 1;
+        setTripSeed({ date, nonce: tripNonce.current });
+      } else {
+        setTripSeed(null);
+      }
+      navigate('trip-calendar');
+    },
+    [navigate],
+  );
+
+  const openBaitPicker = useCallback(
+    (fishId?: FishId) => {
+      setBaitSeed(fishId ?? null);
+      navigate('bait-picker');
+    },
+    [navigate],
+  );
+
+  const openRigBuilder = useCallback(
+    (fishId?: FishId) => {
+      setRigSeed(fishId ?? null);
+      navigate('rig-builder');
+    },
+    [navigate],
+  );
+
   const goToLureCatalog = useCallback(() => {
     setCatalogFish('all');
     setCatalogBrand('all');
@@ -290,11 +329,6 @@ export default function App() {
   }, [navigate]);
 
   const goToSection = (section: SectionId) => {
-    if (section === 'delivery' && !account) {
-      setPendingAccess({ section });
-      setAccountOpen(true);
-      return;
-    }
     const scroll = () => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (view !== 'home') {
       setView('home');
@@ -385,7 +419,7 @@ export default function App() {
     />
   );
 
-  const shownView: View = !account && requiresAccount(view) ? 'home' : view;
+  const shownView: View = view;
   let content;
   if (shownView === 'home')
     content = (
@@ -397,8 +431,12 @@ export default function App() {
         onMap={() => goToMap()}
         onForecast={() => navigate('forecast')}
         onLurePicker={() => navigate('lure-picker')}
+        onWaters={() => navigate('waters')}
+        onFishGuide={() => openFishGuide()}
+        onDiary={() => goToDiary()}
+        onAcademy={() => navigate('academy')}
+        onTools={() => navigate('tools')}
         onDelivery={() => goToSection('delivery')}
-        locked={!account}
         onBrandCatalog={openBrandCatalog}
         onCategoryCatalog={openCategoryCatalog}
         comparedIds={compareIds}
@@ -486,6 +524,107 @@ export default function App() {
         onOpen={openProduct}
         onAdd={addToCart}
         onAddKit={addKitToCart}
+        onOpenWater={openWater}
+      />
+    );
+  if (shownView === 'waters') content = <WatersPage onOpenWater={openWater} />;
+  if (shownView === 'water')
+    content = (
+      <WaterPage
+        waterId={activeWaterId}
+        onBack={() => navigate('waters')}
+        onShowOnMap={(waterId) => goToMap(waterId)}
+        onOpenFish={openFishGuide}
+        onOpenWater={openWater}
+        onAddCatch={goToDiary}
+        onOpen={openProduct}
+        onAdd={addToCart}
+        onAddKit={addKitToCart}
+      />
+    );
+  if (shownView === 'fish-guide')
+    content = (
+      <FishGuidePage
+        selectedFishId={fishGuideId}
+        onSelectFish={setFishGuideId}
+        onOpenWater={openWater}
+        onOpenWaters={() => navigate('waters')}
+      />
+    );
+  if (shownView === 'diary')
+    content = (
+      <DiaryPage
+        key={`diary-${diarySeed?.nonce ?? 0}`}
+        initialWaterId={diarySeed?.waterId}
+        initialFishId={diarySeed?.fishId}
+        onOpenWater={openWater}
+        onOpenFishGuide={openFishGuide}
+      />
+    );
+  if (shownView === 'academy')
+    content = (
+      <AcademyPage
+        onOpenTrips={() => goToTripCalendar()}
+        onOpenBite={() => navigate('bite-calendar')}
+        onOpenRigBuilder={() => openRigBuilder()}
+        onOpenLine={() => navigate('line-calculator')}
+        onOpenGroundbait={() => navigate('groundbait-calculator')}
+        onOpenBaitPicker={() => openBaitPicker()}
+        onOpenPackingList={() => navigate('packing-list')}
+        onOpenTools={() => navigate('tools')}
+      />
+    );
+  if (shownView === 'trip-calendar')
+    content = (
+      <TripCalendarPage
+        key={`trip-calendar-${tripSeed?.nonce ?? 0}`}
+        initialDate={tripSeed?.date}
+        onOpenBiteCalendar={() => navigate('bite-calendar')}
+        onOpenFishGuide={openFishGuide}
+      />
+    );
+  if (shownView === 'bite-calendar')
+    content = (
+      <BiteCalendarPage
+        onPlanTrip={(date) => goToTripCalendar(date)}
+        onForecast={() => navigate('forecast')}
+        onOpenFishGuide={openFishGuide}
+      />
+    );
+  if (shownView === 'rig-builder')
+    content = <RigBuilderPage key={`rig-builder-${rigSeed ?? 'default'}`} initialFishId={rigSeed ?? undefined} />;
+  if (shownView === 'tools')
+    content = (
+      <ToolsPage
+        onOpenLine={() => navigate('line-calculator')}
+        onOpenGroundbait={() => navigate('groundbait-calculator')}
+        onOpenBait={() => openBaitPicker()}
+        onOpenPacking={() => navigate('packing-list')}
+        onOpenAcademy={() => navigate('academy')}
+        onOpenTripCalendar={() => goToTripCalendar()}
+      />
+    );
+  if (shownView === 'line-calculator')
+    content = <LineCalculatorPage onNavigateTool={(next) => navigate(next)} />;
+  if (shownView === 'groundbait-calculator')
+    content = <GroundbaitCalculatorPage onNavigateTool={(next) => navigate(next)} />;
+  if (shownView === 'bait-picker')
+    content = (
+      <BaitPickerPage
+        key={`bait-picker-${baitSeed ?? 'default'}`}
+        initialFishId={baitSeed ?? undefined}
+        onNavigateTool={(next) => navigate(next)}
+        onOpenRig={(fishId) => openRigBuilder(fishId)}
+        onOpenLurePicker={() => navigate('lure-picker')}
+        onOpenGuide={(fishId) => openFishGuide(fishId)}
+      />
+    );
+  if (shownView === 'packing-list')
+    content = (
+      <PackingListPage
+        onNavigateTool={(next) => navigate(next)}
+        onOpenBait={(fishId) => openBaitPicker(fishId)}
+        onOpenRig={(fishId) => openRigBuilder(fishId)}
       />
     );
   if (shownView === 'cart') content = cartView;
@@ -510,7 +649,6 @@ export default function App() {
           favoritesCount={favoriteProducts.length}
           account={account}
           onAccount={() => {
-            setPendingAccess(null);
             setAccountOpen(true);
           }}
           searchValue={query}
@@ -520,6 +658,11 @@ export default function App() {
               setCatalogBrand('all');
               setCatalogCategory('all');
             }
+            if (nextView === 'fish-guide') setFishGuideId(null);
+            if (nextView === 'diary') setDiarySeed(null);
+            if (nextView === 'trip-calendar') setTripSeed(null);
+            if (nextView === 'bait-picker') setBaitSeed(null);
+            if (nextView === 'rig-builder') setRigSeed(null);
             navigate(nextView);
           }}
           onSection={goToSection}
@@ -529,7 +672,23 @@ export default function App() {
           }}
         />
         <div className="flex-1">{content}</div>
-        <Footer onHome={() => navigate('home')} onCatalog={goToCatalog} onSection={goToSection} locked={!account} />
+        <Footer
+          onHome={() => navigate('home')}
+          onCatalog={goToCatalog}
+          onWaters={() => navigate('waters')}
+          onFishGuide={() => openFishGuide()}
+          onDiary={() => goToDiary()}
+          onAcademy={() => navigate('academy')}
+          onTripCalendar={() => goToTripCalendar()}
+          onBiteCalendar={() => navigate('bite-calendar')}
+          onRigBuilder={() => openRigBuilder()}
+          onTools={() => navigate('tools')}
+          onLineCalculator={() => navigate('line-calculator')}
+          onGroundbaitCalculator={() => navigate('groundbait-calculator')}
+          onBaitPicker={() => openBaitPicker()}
+          onPackingList={() => navigate('packing-list')}
+          onSection={goToSection}
+        />
         <AssistantWidget
           open={assistantOpen}
           seed={assistantSeed}
@@ -545,7 +704,6 @@ export default function App() {
           favoritesCount={favoriteProducts.length}
           cartCount={cartCount}
           compareCount={compareIds.length}
-          prompt={pendingAccess ? ('view' in pendingAccess ? 'features' : 'delivery') : null}
           onLink={handleAccountLink}
           onUnlink={handleAccountUnlink}
         />

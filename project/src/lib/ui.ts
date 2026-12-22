@@ -3,6 +3,7 @@ import { Aperture, Flame, Flower2, Heart, Moon, Sun, Sunrise, Sunset, Waves } fr
 import type { LanguageCode, TranslationKey } from '@/data/translations';
 import type { Product } from '@/data/products';
 
+export type ToolView = 'line-calculator' | 'groundbait-calculator' | 'bait-picker' | 'packing-list';
 export type View =
   | 'home'
   | 'catalog'
@@ -14,14 +15,19 @@ export type View =
   | 'compare'
   | 'favorites'
   | 'forecast'
-  | 'lure-picker';
+  | 'lure-picker'
+  | 'diary'
+  | 'waters'
+  | 'water'
+  | 'fish-guide'
+  | 'academy'
+  | 'trip-calendar'
+  | 'bite-calendar'
+  | 'rig-builder'
+  | 'tools'
+  | ToolView;
 /** Maximum number of products kept in the comparison table at the same time. */
 export const COMPARE_LIMIT = 4;
-/** Sections available only to registered (signed-in) users. */
-export const ACCOUNT_ONLY_VIEWS: readonly View[] = ['map', 'forecast', 'lure-picker'];
-export function requiresAccount(view: View): boolean {
-  return ACCOUNT_ONLY_VIEWS.includes(view);
-}
 export type SectionId = 'featured' | 'reviews' | 'categories' | 'delivery' | 'about';
 export type Theme =
   | 'light'

@@ -50,6 +50,123 @@ const waterAliases: Record<string, string[]> = {
   'southern-bug': ['bug', 'буг', 'pivdennyi', 'південний'],
   'siverskyi-donets': ['donets', 'донець', 'siverskyi', 'сіверський', 'sviatohirsk', 'святогірськ'],
   'dnipro-buh-estuary': ['estuary', 'лиман', 'liman', 'dnipro-buh', 'бузький', 'dnipro-bug'],
+  'kremenchuk-reservoir': ['kremenchuk', 'кременчук', 'кременчуцьке'],
+  'dnipro-khortytsia': ['khortytsia', 'хортиц', 'zaporizhzhia', 'запоріжж', 'zaporozhye'],
+  'dnipro-kherson': ['kherson', 'херсон'],
+  'lake-yalpuh': ['yalpuh', 'ялпуг'],
+  'lake-synevyr': ['synevyr', 'синевир'],
+  'ternopil-pond': ['ternopil', 'тернопіл', 'ternopilskyi', 'тернопільськ'],
+  'prut-chernivtsi': ['prut', 'прут', 'chernivtsi', 'чернівц'],
+  'desna-chernihiv': ['desna', 'десна', 'chernihiv', 'чернігів', 'chernigov'],
+  'vorskla-poltava': ['vorskla', 'ворскла', 'poltava', 'полтав'],
+  'seim-baturyn': ['seim', 'сейм', 'baturyn', 'батурин'],
+  'ros-korsun': ['ros', 'рось', 'korsun', 'корсун'],
+  'sasyk-lagoon': ['sasyk', 'сасик', 'kunduk', 'кундук'],
+  'dnister-khotyn': ['khotyn', 'хотин'],
+  'molochnyi-estuary': ['molochnyi', 'молочн', 'molochna'],
+  'siverskyi-donets-chuhuiv': ['chuhuiv', 'чугуїв', 'чугуев'],
+  'stryi-river': ['stryi', 'стри'],
+  'teteriv-zhytomyr': ['teteriv', 'тетерів', 'zhytomyr', 'житомир'],
+  'lake-mjosa': ['mjosa', 'мйоса', 'mjesa'],
+  'lake-saimaa': ['saimaa', 'саймаа', 'saima'],
+  'lake-vanern': ['vanern', 'венерн', 'vaner'],
+  'loch-ness': ['ness', 'loch', 'лох', 'несс'],
+  'lough-corrib': ['corrib', 'корріб', 'корриб'],
+  'ijsselmeer': ['ijsselmeer', 'исселмер', 'ісселмер', 'ijssel'],
+  'lake-balaton': ['balaton', 'балатон'],
+  'lake-geneva': ['geneva', 'женев', 'leman', 'léman'],
+  'danube-delta': ['danube', 'дунай', 'delta', 'дельта', 'danube delta', 'дельта дунаю'],
+  'lake-onega': ['onega', 'онег', 'онеж', 'онез'],
+  'ebro-mequinenza': ['ebro', 'ебро', 'эбро', 'mequinenza', 'мекіненса'],
+  'lake-como': ['como', 'комо'],
+  'loire-tours': ['loire', 'луар'],
+  'lake-baikal': ['baikal', 'байкал'],
+  'lake-khanka': ['khanka', 'ханка', 'hanka'],
+  'amur-khabarovsk': ['amur', 'амур', 'khabarovsk', 'хабаров'],
+  'lake-biwa': ['biwa', 'біва', 'бива'],
+  'yangtze-wuhan': ['yangtze', 'янцзи', 'янцзы', 'wuhan', 'ухан'],
+  'lake-issyk-kul': ['issyk', 'иссик', 'іссик', 'kyrgyz', 'киргиз'],
+  'lake-sevan': ['sevan', 'севан'],
+  'mekong-luang-prabang': ['mekong', 'меконг', 'luang', 'лаос'],
+  'dal-lake': ['srinagar', 'срінагар', 'kashmir', 'кашмір'],
+  'nile-aswan': ['nile', 'ніл', 'нил', 'aswan', 'асуан'],
+  'lake-victoria': ['victoria', 'вікторі', 'виктори', 'mwanza', 'мванз', 'tanzania', 'танзані'],
+  'vaal-parys': ['vaal', 'вааль', 'parys', 'паріс', 'africa', 'африк'],
+  'lake-superior': ['superior', 'верхн'],
+  'st-lawrence-quebec': ['lawrence', 'лаврент', 'quebec', 'квебек'],
+  'lake-winnipeg': ['winnipeg', 'вінніпег', 'виннипег'],
+  'mississippi-st-louis': ['mississippi', 'міссісіпі', 'миссисипи', 'louis', 'луїс'],
+  'yellowstone-river': ['yellowstone', 'єллоустон', 'еллоустон'],
+  'lake-mead': ['mead', 'colorado', 'колорадо'],
+  'lake-titicaca': ['titicaca', 'тітікака', 'титикака'],
+  'limay-neuquen': ['limay', 'лімай', 'patagonia', 'патагон', 'neuquen', 'неукен'],
+  'parana-santa-fe': ['parana', 'парана', 'санта'],
+  'amazon-manaus': ['amazon', 'амазон', 'manaus', 'манаус', 'brazil', 'бразил'],
+  'murray-renmark': ['murray', 'мюррей', 'renmark', 'ренмарк', 'australia', 'австрал'],
+  'lake-taupo': ['taupo', 'таупо', 'zealand', 'зеланд'],
+  'lake-bled': ['bled', 'блед', 'bledske', 'бледське', 'slovenia', 'словен'],
+  'lake-ohrid': ['ohrid', 'охрид', 'ohridske', 'охридське', 'macedonia', 'македон'],
+  'lake-garda': ['garda', 'гарда', 'гард', 'gardske', 'гардське'],
+  'lake-constance': ['constance', 'констанц', 'bodensee', 'боденськ', 'боденське'],
+  'lake-neusiedl': ['neusiedl', 'нойзідль', 'нойзідл', 'нойзидл', 'neusiedler', 'бургенланд'],
+  'lake-vattern': ['vattern', 'веттерн'],
+  'lake-peipus': ['peipus', 'чудськ', 'чудское'],
+  'lake-ladoga': ['ladoga', 'ладоз', 'ладога', 'ладожск'],
+  'vltava-prague': ['vltava', 'влтава', 'влтав', 'prague', 'прага', 'праз', 'чех'],
+  'danube-budapest': ['budapest', 'будапешт'],
+  'rhine-cologne': ['rhine', 'рейн', 'cologne', 'кельн', 'koln'],
+  'seine-paris': ['seine', 'сена', 'сені', 'сеною', 'paris', 'париж'],
+  'thames-london': ['thames', 'темз', 'london', 'лондон'],
+  'lake-annecy': ['annecy', 'ансі', 'анси', 'аннеси'],
+  'lake-skadar': ['skadar', 'скадар', 'скадарськ'],
+  'lake-windermere': ['windermere', 'віндермір', 'виндермир', 'віндермер', 'district'],
+  'lake-khovsgol': ['khovsgol', 'khuvsgul', 'ховсгел', 'хубсугул', 'ховсгол', 'mongolia', 'монгол'],
+  'lake-balkhash': ['balkhash', 'балхаш', 'kazakhstan', 'казахстан'],
+  'lake-toba': ['toba', 'тоба', 'sumatra', 'суматра'],
+  'tonle-sap': ['tonle', 'tonlesap', 'тонле', 'тонлесап', 'cambodia', 'камбодж'],
+  'ganges-varanasi': ['ganges', 'ганг', 'varanasi', 'варанасі', 'варанаси', 'india', 'індія'],
+  'mekong-delta': ['vietnam', 'вєтнам', 'вьетнам', 'mekong delta', 'дельта меконгу', 'дельта меконга'],
+  'red-river-hanoi': ['hanoi', 'ханой', 'ханої', 'хано', 'хонг', 'red river', 'червона річка'],
+  'irrawaddy-mandalay': ['irrawaddy', 'іраваді', 'иравади', 'mandalay', 'мандалай', 'мандала', 'myanmar', 'мянма', 'мянм'],
+  'lake-inle': ['inle', 'інле', 'инле'],
+  'volga-delta': ['volga', 'волга', 'волги', 'волз', 'astrakhan', 'астрахан', 'volga delta', 'дельта волги'],
+  'ob-novosibirsk': ['novosibirsk', 'новосибір', 'новосибир', 'siberia', 'сибір'],
+  'sea-of-galilee': ['galilee', 'галіле', 'галилея', 'kineret', 'кінерет', 'tiberias', 'тиберіад', 'israel', 'ізраїл'],
+  'lake-beysehir': ['beysehir', 'бейшехір', 'бейшехир'],
+  'ural-river': ['ural', 'урал', 'atyrau', 'атирау'],
+  'lake-malawi': ['malawi', 'малаві', 'малави', 'nyasa', 'ніяса'],
+  'lake-tanganyika': ['tanganyika', 'тангань', 'тагань', 'танганаїка'],
+  'lake-turkana': ['turkana', 'туркана', 'туркан', 'rudolf', 'рудольф'],
+  'okavango-delta': ['okavango', 'окаванго', 'botswana', 'ботсван', 'okavango delta', 'дельта окаванго'],
+  'zambezi-victoria-falls': ['zambezi', 'замбезі', 'замбези'],
+  'congo-kinshasa': ['congo', 'конго', 'kinshasa', 'кіншаса', 'киншаса'],
+  'lake-kariba': ['kariba', 'каріба', 'каріб', 'кариба'],
+  'lake-chad': ['chad', 'чад'],
+  'lake-naivasha': ['naivasha', 'найваша', 'найваші', 'найваш', 'найваши'],
+  'lake-michigan': ['michigan', 'мічиган', 'мичиган', 'chicago', 'чикаго'],
+  'lake-huron': ['huron', 'гурон', 'georgian', 'джорджіан'],
+  'lake-erie': ['erie', 'ері', 'эри', 'cleveland', 'клівленд'],
+  'lake-ontario': ['ontario', 'онтаріо', 'онтарио', 'toronto', 'торонто'],
+  'lake-of-the-woods': ['woods', 'лісове', 'лісового', 'лісовому', 'лесное', 'kenora', 'кенора'],
+  'great-slave-lake': ['slave', 'невільнич', 'невольнич', 'yellowknife', 'єллоунайф'],
+  'columbia-river-portland': ['columbia', 'колумбія', 'колумб', 'колумбия', 'portland', 'портленд', 'oregon', 'орегон'],
+  'lake-powell': ['powell', 'пауелл', 'пауэлл', 'пауел', 'arizona', 'аризона'],
+  'missouri-kansas-city': ['missouri', 'міссурі', 'миссури', 'kansas', 'канзас', 'mizzou'],
+  'lake-okeechobee': ['okeechobee', 'окічобі', 'окичоби', 'florida', 'флорида'],
+  'chesapeake-bay': ['chesapeake', 'чесапік', 'чесапик', 'maryland', 'меріленд'],
+  'yukon-fairbanks': ['yukon', 'юкон', 'fairbanks', 'фербенкс', 'alaska', 'аляск'],
+  'orinoco-guayana': ['orinoco', 'оріноко', 'ориноко', 'guayana', 'гуаяна', 'venezuela', 'венесуел'],
+  'pantanal': ['pantanal', 'пантанал', 'боліві'],
+  'lake-maracaibo': ['maracaibo', 'маракайбо', 'маракаибо', 'zulia', 'сулія'],
+  'rio-de-la-plata': ['laplata', 'буенос', 'buenos', 'montevideo', 'монтевідео', 'уругвай', 'uruguay', 'rio de la plata', 'ла плата'],
+  'nahuel-huapi': ['nahuel', 'науель', 'huapi', 'уапі', 'bariloche', 'барілоче'],
+  'lake-buenos-aires': ['carrera', 'каррера', 'каррер', 'pueyrredon', 'buenos aires', 'буенос айрес'],
+  'sao-francisco': ['francisco', 'франсіску', 'sertao', 'сертан', 'bahia', 'баїя'],
+  'patos-lagoon': ['patos', 'патус', 'lagoa', 'лагоа', 'riogrande'],
+  'lake-wakatipu': ['wakatipu', 'вакатіпу', 'вакатипу', 'queenstown', 'квінстаун', 'квинстаун'],
+  'lake-rotorua': ['rotorua', 'роторуа'],
+  'lake-eildon': ['eildon', 'ейлдон', 'эйлдон'],
+  'darling-river': ['darling', 'дарлінг', 'дарлинг', 'bourke', 'борк'],
 };
 
 const budgetStems = ['budget', 'бюджет', 'бюдж', 'budzet', 'presupuesto', 'butce', 'rozp'];
@@ -59,16 +176,25 @@ const returnStems = ['return', 'refund', 'exchange', 'поверн', 'обмін
 const rodStems = ['rod', 'вудилищ', 'вудк', 'вудоч', 'wędk', 'wedk', 'rute', 'canne', 'caña', 'cana', 'canna', 'lanset', 'kamış', 'kamis', 'prut'];
 const choiceStems = ['first', 'перш', 'pierwsz', 'erste', 'ersten', 'premi', 'prima', 'ilk', 'prvn', 'prvni', 'choose', 'choice', 'обрат', 'выбрат', 'вибрат', 'wyb', 'wahl', 'chois', 'eleg', 'scegl', 'alege', 'seç', 'sec', 'vybr', 'how', 'як', 'jak', 'wie', 'comment', 'como', 'come', 'cum', 'nasil', 'beginner', 'новачк', 'poczatk', 'anfang', 'debut', 'princip', 'incep', 'başlang', 'baslang', 'zacatecn'];
 
-/** Lowercase, strip diacritics and split into word tokens (Latin + Cyrillic). */
-function tokenize(text: string): string[] {
-  return text
+/**
+ * Lowercase, strip diacritics (including decomposed Ukrainian й / ї) and fold
+ * a few special letters. Applied to both user tokens and dictionary stems so
+ * "Байкал", "Київ" and "Mjøsa" match regardless of accents.
+ */
+function normalizeText(value: string): string {
+  return value
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/ı/g, 'i')
     .replace(/ł/g, 'l')
     .replace(/ß/g, 'ss')
-    .replace(/đ/g, 'd')
+    .replace(/đ/g, 'd');
+}
+
+/** Split normalised text into word tokens (Latin + Cyrillic). */
+function tokenize(text: string): string[] {
+  return normalizeText(text)
     .split(/[^a-z0-9а-яёі]+/)
     .filter(Boolean);
 }
@@ -76,9 +202,10 @@ function tokenize(text: string): string[] {
 function has(tokens: string[], stems: string[]): boolean {
   return tokens.some((token) =>
     stems.some((stem) => {
-      if (!token.startsWith(stem)) return false;
+      const normalized = normalizeText(stem);
+      if (!normalized || !token.startsWith(normalized)) return false;
       // "sum" (catfish in PL/CS) must not match "summer".
-      if (stem === 'sum' && token.startsWith('summ')) return false;
+      if (normalized === 'sum' && token.startsWith('summ')) return false;
       return true;
     }),
   );
@@ -94,8 +221,14 @@ function detectFish(tokens: string[]): FishId | undefined {
 }
 
 function detectWater(tokens: string[], waterbodies: Waterbody[]): Waterbody | undefined {
+  const text = ` ${tokens.join(' ')} `;
+  // Explicit multi-word names ("дельта волги", "буенос айрес") win over generic single words.
+  for (const water of waterbodies) {
+    const aliases = (waterAliases[water.id] ?? []).map(normalizeText).filter(Boolean);
+    if (aliases.some((alias) => alias.includes(' ') && text.includes(` ${alias} `))) return water;
+  }
   return waterbodies.find((water) => {
-    const aliases = waterAliases[water.id] ?? [];
+    const aliases = (waterAliases[water.id] ?? []).map(normalizeText).filter(Boolean);
     return tokens.some((token) => aliases.some((alias) => token === alias || token.startsWith(alias)));
   });
 }

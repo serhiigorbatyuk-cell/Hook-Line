@@ -1,15 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Backpack,
+  BookOpen,
+  CalendarRange,
   Check,
   ChevronDown,
+  GraduationCap,
   Heart,
   Languages,
-  Lock,
+  LayoutGrid,
   Menu,
+  MoonStar,
+  NotebookPen,
   Palette,
+  Ruler,
   Search,
   ShoppingBag,
   UserRound,
+  Waves,
+  Wheat,
+  Wrench,
+  Worm,
   X,
 } from 'lucide-react';
 import { languages } from '@/data/translations';
@@ -91,8 +102,10 @@ export function Header({
   const [menuOpen, setMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const [guideMenuOpen, setGuideMenuOpen] = useState(false);
   const themeMenuRef = useRef<HTMLDivElement>(null);
   const languageMenuRef = useRef<HTMLDivElement>(null);
+  const guideMenuRef = useRef<HTMLDivElement>(null);
   const { language, setLanguage, theme, setTheme, t } = useLanguage();
 
   const currentTheme = themeOptions.find((option) => option.id === theme) ?? themeOptions[0];
@@ -100,15 +113,17 @@ export function Header({
   const currentLanguage = languages.find((item) => item.code === language) ?? languages[0];
 
   useEffect(() => {
-    if (!themeMenuOpen && !languageMenuOpen) return;
+    if (!themeMenuOpen && !languageMenuOpen && !guideMenuOpen) return;
     const handleOutside = (event: MouseEvent) => {
       if (themeMenuRef.current && !themeMenuRef.current.contains(event.target as Node)) setThemeMenuOpen(false);
       if (languageMenuRef.current && !languageMenuRef.current.contains(event.target as Node)) setLanguageMenuOpen(false);
+      if (guideMenuRef.current && !guideMenuRef.current.contains(event.target as Node)) setGuideMenuOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setThemeMenuOpen(false);
         setLanguageMenuOpen(false);
+        setGuideMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -117,12 +132,13 @@ export function Header({
       document.removeEventListener('mousedown', handleOutside);
       document.removeEventListener('keydown', handleKey);
     };
-  }, [themeMenuOpen, languageMenuOpen]);
+  }, [themeMenuOpen, languageMenuOpen, guideMenuOpen]);
 
   const navigate = (view: View) => {
     setMenuOpen(false);
     setThemeMenuOpen(false);
     setLanguageMenuOpen(false);
+    setGuideMenuOpen(false);
     onNavigate(view);
   };
 
@@ -131,15 +147,47 @@ export function Header({
     onSection(section);
   };
 
-  const navItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void; locked?: boolean }> = [
+  const primaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void }> = [
     { key: 'home', active: currentView === 'home', onClick: () => navigate('home') },
     { key: 'catalog', active: currentView === 'catalog' || currentView === 'compare', onClick: () => navigate('catalog') },
-    { key: 'map', active: currentView === 'map', onClick: () => navigate('map'), locked: !account },
-    { key: 'forecastNav', active: currentView === 'forecast', onClick: () => navigate('forecast'), locked: !account },
-    { key: 'lurePickerNav', active: currentView === 'lure-picker', onClick: () => navigate('lure-picker'), locked: !account },
-    { key: 'delivery', active: false, onClick: () => goToSection('delivery'), locked: !account },
+    { key: 'map', active: currentView === 'map', onClick: () => navigate('map') },
+    { key: 'forecastNav', active: currentView === 'forecast', onClick: () => navigate('forecast') },
+    { key: 'lurePickerNav', active: currentView === 'lure-picker', onClick: () => navigate('lure-picker') },
+  ];
+  const secondaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void }> = [
+    { key: 'delivery', active: false, onClick: () => goToSection('delivery') },
     { key: 'about', active: false, onClick: () => goToSection('about') },
   ];
+  const guideItems: Array<{ key: TranslationKey; view: View; icon: typeof Waves }> = [
+    { key: 'watersNav', view: 'waters', icon: Waves },
+    { key: 'fishGuideNav', view: 'fish-guide', icon: BookOpen },
+    { key: 'diaryNav', view: 'diary', icon: NotebookPen },
+    { key: 'academyNav', view: 'academy', icon: GraduationCap },
+    { key: 'tripCalendarNav', view: 'trip-calendar', icon: CalendarRange },
+    { key: 'biteCalendarNav', view: 'bite-calendar', icon: MoonStar },
+    { key: 'rigBuilderNav', view: 'rig-builder', icon: Wrench },
+    { key: 'toolsHubNav', view: 'tools', icon: LayoutGrid },
+    { key: 'lineCalcNav', view: 'line-calculator', icon: Ruler },
+    { key: 'groundbaitNav', view: 'groundbait-calculator', icon: Wheat },
+    { key: 'baitPickerNav', view: 'bait-picker', icon: Worm },
+    { key: 'packingListNav', view: 'packing-list', icon: Backpack },
+  ];
+  const guideActive =
+    currentView === 'waters' ||
+    currentView === 'water' ||
+    currentView === 'fish-guide' ||
+    currentView === 'diary' ||
+    currentView === 'academy' ||
+    currentView === 'trip-calendar' ||
+    currentView === 'bite-calendar' ||
+    currentView === 'rig-builder' ||
+    currentView === 'tools' ||
+    currentView === 'line-calculator' ||
+    currentView === 'groundbait-calculator' ||
+    currentView === 'bait-picker' ||
+    currentView === 'packing-list';
+  const isGuideItemActive = (view: View) =>
+    currentView === view || (view === 'waters' && currentView === 'water');
 
   const searchField = (extraClass: string) => (
     <div className={`relative ${extraClass}`}>
@@ -185,20 +233,73 @@ export function Header({
           </span>
         </button>
 
-        <nav className="hidden items-center gap-3 text-sm font-semibold 2xl:flex">
-          {navItems.map((item) => (
+        <nav className="hidden items-center gap-2.5 text-[13px] font-semibold 2xl:flex">
+          {primaryNavItems.map((item) => (
             <button
               key={item.key}
               onClick={item.onClick}
-              title={item.locked ? t('authRequiredBadge') : undefined}
               className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
                 item.active ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
             >
               {t(item.key)}
-              {item.locked && (
-                <Lock size={12} aria-hidden="true" className={item.active ? '' : 'text-[var(--muted)]'} />
+              {item.active && (
+                <span className="absolute -bottom-2 left-0 h-0.5 w-full rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--glow)]" />
               )}
+            </button>
+          ))}
+
+          <div className="relative" ref={guideMenuRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setGuideMenuOpen(!guideMenuOpen);
+                setThemeMenuOpen(false);
+                setLanguageMenuOpen(false);
+              }}
+              aria-haspopup="true"
+              aria-expanded={guideMenuOpen}
+              className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
+                guideActive || guideMenuOpen ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {t('guideNav')}
+              <ChevronDown size={14} className={guideMenuOpen ? 'rotate-180 transition' : 'transition'} />
+              {guideActive && (
+                <span className="absolute -bottom-2 left-0 h-0.5 w-full rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--glow)]" />
+              )}
+            </button>
+            {guideMenuOpen && (
+              <div className={`${menuClass} left-0 top-8 max-h-[calc(100vh-10rem)] w-64 overflow-y-auto`}>
+                {guideItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isGuideItemActive(item.view);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => navigate(item.view)}
+                      className={`${optionBase} ${active ? optionActiveClass : optionIdleClass}`}
+                    >
+                      <Icon size={16} className="shrink-0" />
+                      <span className="flex-1">{t(item.key)}</span>
+                      {active && <Check size={14} className="shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {secondaryNavItems.map((item) => (
+            <button
+              key={item.key}
+              onClick={item.onClick}
+              className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
+                item.active ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+              }`}
+            >
+              {t(item.key)}
               {item.active && (
                 <span className="absolute -bottom-2 left-0 h-0.5 w-full rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--glow)]" />
               )}
@@ -368,11 +469,10 @@ export function Header({
         <div className="max-h-[calc(100vh-170px)] overflow-y-auto border-t border-[var(--border)] bg-[var(--bg)] 2xl:hidden">
           <div className="container-wide flex flex-col gap-4 py-4 text-sm font-semibold">
             <nav className="flex flex-col gap-1">
-              {navItems.map((item) => (
+              {primaryNavItems.map((item) => (
                 <button
                   key={item.key}
                   onClick={item.onClick}
-                  title={item.locked ? t('authRequiredBadge') : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-3 py-3 text-left transition ${
                     item.active
                       ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
@@ -380,7 +480,45 @@ export function Header({
                   }`}
                 >
                   <span>{t(item.key)}</span>
-                  {item.locked && <Lock size={13} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />}
+                </button>
+              ))}
+
+              <div className="mt-2 border-t border-[var(--border)] pt-3">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
+                  {t('guideNav')}
+                </p>
+                {guideItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isGuideItemActive(item.view);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => navigate(item.view)}
+                      className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left transition ${
+                        active
+                          ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
+                          : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
+                      }`}
+                    >
+                      <Icon size={16} className={active ? 'shrink-0 text-[var(--accent)]' : 'shrink-0 text-[var(--muted)]'} />
+                      <span>{t(item.key)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {secondaryNavItems.map((item) => (
+                <button
+                  key={item.key}
+                  onClick={item.onClick}
+                  className={`flex items-center justify-between gap-2 rounded-lg px-3 py-3 text-left transition ${
+                    item.active
+                      ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
+                      : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
+                  }`}
+                >
+                  <span>{t(item.key)}</span>
                 </button>
               ))}
             </nav>

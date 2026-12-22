@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BadgeCheck,
+  BookOpen,
   CalendarDays,
   CreditCard,
   Fish as FishIcon,
-  Lock,
+  GraduationCap,
+  LayoutGrid,
   MapPin,
+  NotebookPen,
   PackageCheck,
   RotateCcw,
   ShieldCheck,
@@ -47,9 +50,12 @@ type HomePageProps = {
   onMap: () => void;
   onForecast: () => void;
   onLurePicker: () => void;
+  onWaters: () => void;
+  onFishGuide: () => void;
+  onDiary: () => void;
+  onAcademy: () => void;
+  onTools: () => void;
   onDelivery: () => void;
-  /** True for guests: map, forecast, lure picker and delivery prompt to sign in. */
-  locked: boolean;
   onBrandCatalog: (brandId: BrandId) => void;
   onCategoryCatalog: (category: CategoryFilter) => void;
   comparedIds: string[];
@@ -107,8 +113,12 @@ export function HomePage({
   onMap,
   onForecast,
   onLurePicker,
+  onWaters,
+  onFishGuide,
+  onDiary,
+  onAcademy,
+  onTools,
   onDelivery,
-  locked,
   onBrandCatalog,
   onCategoryCatalog,
   comparedIds,
@@ -178,6 +188,19 @@ export function HomePage({
     { icon: Truck, label: t('deliveryOffice') },
     { icon: PackageCheck, label: t('deliveryCourier') },
     { icon: MapPin, label: t('deliveryUkrposhta') },
+  ];
+
+  const toolkitLinks: Array<{
+    icon: typeof Waves;
+    titleKey: TranslationKey;
+    textKey: TranslationKey;
+    onClick: () => void;
+  }> = [
+    { icon: Waves, titleKey: 'watersNav', textKey: 'watersCardText', onClick: onWaters },
+    { icon: BookOpen, titleKey: 'fishGuideNav', textKey: 'fishGuideCardText', onClick: onFishGuide },
+    { icon: NotebookPen, titleKey: 'diaryNav', textKey: 'diaryCardText', onClick: onDiary },
+    { icon: GraduationCap, titleKey: 'academyNav', textKey: 'academyCardText', onClick: onAcademy },
+    { icon: LayoutGrid, titleKey: 'toolsHubNav', textKey: 'toolsHubCardText', onClick: onTools },
   ];
 
   return (
@@ -314,32 +337,14 @@ export function HomePage({
               )}
 
               <div className="mt-4 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={onMap}
-                  title={locked ? t('authRequiredBadge') : undefined}
-                  className={`${ghostButtonClass} w-full`}
-                >
+                <button type="button" onClick={onMap} className={`${ghostButtonClass} w-full`}>
                   <MapPin size={16} className="text-[var(--accent)]" /> {t('exploreMap')}
-                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
-                <button
-                  type="button"
-                  onClick={onForecast}
-                  title={locked ? t('authRequiredBadge') : undefined}
-                  className={`${ghostButtonClass} w-full`}
-                >
+                <button type="button" onClick={onForecast} className={`${ghostButtonClass} w-full`}>
                   <CalendarDays size={16} className="text-[var(--accent)]" /> {t('forecastNav')}
-                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
-                <button
-                  type="button"
-                  onClick={onLurePicker}
-                  title={locked ? t('authRequiredBadge') : undefined}
-                  className={`${ghostButtonClass} w-full`}
-                >
+                <button type="button" onClick={onLurePicker} className={`${ghostButtonClass} w-full`}>
                   <Sparkles size={16} className="text-[var(--accent)]" /> {t('lurePickerNav')}
-                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
                 <button
                   type="button"
@@ -355,6 +360,50 @@ export function HomePage({
               <KitCard key={primaryKit.id} kit={primaryKit} layout="wide" onOpen={onOpen} onAddKit={onAddKit} />
               <KitCard kit={stormKit} layout="strip" onOpen={onOpen} onAddKit={onAddKit} />
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Angler toolkit — waterbodies, fish encyclopedia, diary, academy and helpers */}
+      <section className="border-t border-[var(--border)] bg-[var(--surface)] py-14 sm:py-20">
+        <div className="container-wide">
+          <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="eyebrow">{t('toolsEyebrow')}</p>
+              <h2 className="mt-3 font-display text-3xl font-bold leading-[1.06] tracking-[-0.035em] text-[var(--ink)] sm:text-4xl">
+                {t('toolsTitle')}
+              </h2>
+              <p className="mt-3 text-sm leading-6 text-[var(--ink-2)] sm:text-[15px] sm:leading-7">
+                {t('toolsText')}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {toolkitLinks.map((item) => {
+              const Icon = item.icon;
+              return (
+                <article
+                  key={item.titleKey}
+                  className="flex flex-col rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5 sm:p-6"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <Icon size={20} />
+                  </span>
+                  <h3 className="mt-4 font-display text-xl font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {t(item.titleKey)}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-[var(--ink-2)]">{t(item.textKey)}</p>
+                  <button
+                    type="button"
+                    onClick={item.onClick}
+                    className={`${ghostButtonClass} mt-5 w-full px-4 py-2.5 text-xs`}
+                  >
+                    {t('toolsOpen')} <ArrowRight size={14} />
+                  </button>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -641,47 +690,45 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Delivery — visible to signed-in users only */}
-      {!locked && (
-        <section id="delivery" className="scroll-mt-24 border-t border-[var(--border)] bg-[var(--surface)] py-14 sm:py-20">
-          <div className="container-wide grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
-            <div>
-              <p className="eyebrow">{t('delivery')}</p>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-4xl">
-                {t('fastDelivery')}
-              </h2>
-              <p className="mt-4 max-w-md text-[15px] leading-7 text-[var(--ink-2)]">{t('sendToday')}</p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-2)]">
-                  <CreditCard size={14} className="text-[var(--accent)]" /> {t('cashOnDelivery')}
-                </span>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-2)]">
-                  <ShieldCheck size={14} className="text-[var(--accent)]" /> {t('onlinePayment')}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {deliveryMethods.map(({ icon: Icon, label }, index) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-5 transition duration-200 hover:border-[var(--accent-border)] hover:shadow-[0_18px_40px_-24px_var(--glow)]"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <Icon size={19} />
-                    </span>
-                    <span className="font-display text-xs font-bold text-[var(--muted)]">
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <p className="mt-5 font-display text-sm font-bold leading-snug text-[var(--ink)]">{label}</p>
-                </div>
-              ))}
+      {/* Delivery */}
+      <section id="delivery" className="scroll-mt-24 border-t border-[var(--border)] bg-[var(--surface)] py-14 sm:py-20">
+        <div className="container-wide grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <p className="eyebrow">{t('delivery')}</p>
+            <h2 className="mt-3 font-display text-3xl font-bold tracking-[-0.03em] text-[var(--ink)] sm:text-4xl">
+              {t('fastDelivery')}
+            </h2>
+            <p className="mt-4 max-w-md text-[15px] leading-7 text-[var(--ink-2)]">{t('sendToday')}</p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-2)]">
+                <CreditCard size={14} className="text-[var(--accent)]" /> {t('cashOnDelivery')}
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink-2)]">
+                <ShieldCheck size={14} className="text-[var(--accent)]" /> {t('onlinePayment')}
+              </span>
             </div>
           </div>
-        </section>
-      )}
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {deliveryMethods.map(({ icon: Icon, label }, index) => (
+              <div
+                key={label}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-5 transition duration-200 hover:border-[var(--accent-border)] hover:shadow-[0_18px_40px_-24px_var(--glow)]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
+                    <Icon size={19} />
+                  </span>
+                  <span className="font-display text-xs font-bold text-[var(--muted)]">
+                    0{index + 1}
+                  </span>
+                </div>
+                <p className="mt-5 font-display text-sm font-bold leading-snug text-[var(--ink)]">{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* Own brands */}
       <section className="border-t border-[var(--border)] py-14 sm:py-20">
@@ -747,11 +794,9 @@ export function HomePage({
               </button>
               <button
                 onClick={onDelivery}
-                title={locked ? t('authRequiredBadge') : undefined}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] px-5 py-3.5 text-sm font-bold text-[var(--ink)] transition duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--surface-2)] hover:text-[var(--accent)]"
               >
                 {t('delivery')}
-                {locked && <Lock size={14} className="text-[var(--muted)]" aria-hidden="true" />}
               </button>
             </div>
           </div>

@@ -22,7 +22,7 @@ import {
   Sun,
   Wind,
 } from 'lucide-react';
-import { activityScore, getWaterbodies, isRainyWeather, weatherKey } from '@/data/fishing';
+import { activityScore, continentIds, continentLabelKeys, getWaterbodies, isRainyWeather, weatherKey } from '@/data/fishing';
 import type { Waterbody, WaterWeather } from '@/data/fishing';
 import { getFishingChecklist } from '@/data/checklist';
 import type { ChecklistGroup } from '@/data/checklist';
@@ -364,29 +364,54 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
       </div>
 
       <section className="mt-8">
-        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]">
+        <label
+          htmlFor="forecast-water"
+          className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]"
+        >
           {t('forecastPickWater')}
-        </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {waterbodies.map((water) => {
-            const active = water.id === selectedWater.id;
-            return (
-              <button
-                key={water.id}
-                type="button"
-                onClick={() => setSelectedId(water.id)}
-                aria-pressed={active}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition duration-200 sm:text-[13px] ${
-                  active
-                    ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)] shadow-[0_0_24px_-6px_var(--glow)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-2)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]'
-                }`}
-              >
-                <MapPin size={13} />
-                {water.name}
-              </button>
-            );
-          })}
+        </label>
+        <div className="relative mt-3 max-w-md">
+          <MapPin
+            size={15}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--accent)]"
+          />
+          <select
+            id="forecast-water"
+            value={selectedWater.id}
+            onChange={(event) => setSelectedId(event.target.value)}
+            className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-10 pr-9 text-sm font-bold text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
+          >
+            <optgroup label={t('mapFilterUkraine')}>
+              {waterbodies
+                .filter((water) => water.ukrainian)
+                .map((water) => (
+                  <option key={water.id} value={water.id}>
+                    {water.name}
+                  </option>
+                ))}
+            </optgroup>
+            {continentIds.map((continent) => {
+              const group = waterbodies.filter(
+                (water) => water.continent === continent && !water.ukrainian,
+              );
+              if (group.length === 0) return null;
+              return (
+                <optgroup key={continent} label={t(continentLabelKeys[continent])}>
+                  {group.map((water) => (
+                    <option key={water.id} value={water.id}>
+                      {water.name} — {water.region}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
+          </select>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+          >
+            ▾
+          </span>
         </div>
       </section>
 

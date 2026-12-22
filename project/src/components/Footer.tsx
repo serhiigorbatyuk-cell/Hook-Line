@@ -1,17 +1,38 @@
-import { Lock } from 'lucide-react';
 import { useLanguage } from '@/lib/ui';
 import type { SectionId } from '@/lib/ui';
 
 export function Footer({
   onHome,
   onCatalog,
+  onWaters,
+  onFishGuide,
+  onDiary,
+  onAcademy,
+  onTripCalendar,
+  onBiteCalendar,
+  onRigBuilder,
+  onTools,
+  onLineCalculator,
+  onGroundbaitCalculator,
+  onBaitPicker,
+  onPackingList,
   onSection,
-  locked,
 }: {
   onHome: () => void;
   onCatalog: () => void;
+  onWaters: () => void;
+  onFishGuide: () => void;
+  onDiary: () => void;
+  onAcademy: () => void;
+  onTripCalendar: () => void;
+  onBiteCalendar: () => void;
+  onRigBuilder: () => void;
+  onTools: () => void;
+  onLineCalculator: () => void;
+  onGroundbaitCalculator: () => void;
+  onBaitPicker: () => void;
+  onPackingList: () => void;
   onSection: (section: SectionId) => void;
-  locked: boolean;
 }) {
   const { t } = useLanguage();
 
@@ -34,13 +55,44 @@ export function Footer({
           <button onClick={onCatalog} className="font-semibold transition hover:text-[var(--accent)]">
             {t('catalog')}
           </button>
-          <button
-            onClick={() => onSection('delivery')}
-            title={locked ? t('authRequiredBadge') : undefined}
-            className="inline-flex items-center gap-1.5 font-semibold transition hover:text-[var(--accent)]"
-          >
+          <button onClick={onWaters} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('watersNav')}
+          </button>
+          <button onClick={onFishGuide} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('fishGuideNav')}
+          </button>
+          <button onClick={onDiary} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('diaryNav')}
+          </button>
+          <button onClick={onAcademy} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('academyNav')}
+          </button>
+          <button onClick={onTripCalendar} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('tripCalendarNav')}
+          </button>
+          <button onClick={onBiteCalendar} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('biteCalendarNav')}
+          </button>
+          <button onClick={onRigBuilder} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('rigBuilderNav')}
+          </button>
+          <button onClick={onTools} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('toolsHubNav')}
+          </button>
+          <button onClick={onLineCalculator} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('lineCalcNav')}
+          </button>
+          <button onClick={onGroundbaitCalculator} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('groundbaitNav')}
+          </button>
+          <button onClick={onBaitPicker} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('baitPickerNav')}
+          </button>
+          <button onClick={onPackingList} className="font-semibold transition hover:text-[var(--accent)]">
+            {t('packingListNav')}
+          </button>
+          <button onClick={() => onSection('delivery')} className="font-semibold transition hover:text-[var(--accent)]">
             {t('delivery')}
-            {locked && <Lock size={12} className="text-[var(--muted)]" aria-hidden="true" />}
           </button>
           <button onClick={() => onSection('about')} className="font-semibold transition hover:text-[var(--accent)]">
             {t('about')}

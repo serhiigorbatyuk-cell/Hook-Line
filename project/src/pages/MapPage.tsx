@@ -2,16 +2,22 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  ArrowRight,
+  BookOpen,
   CloudRainWind,
   Compass,
   ExternalLink,
   Fish as FishIcon,
   MapPin,
   Plus,
+  Search,
   Wind,
+  X,
 } from 'lucide-react';
 import {
   activityScore,
+  continentIds,
+  continentLabelKeys,
   getFishHint,
   getFishName,
   getKit,
@@ -21,7 +27,8 @@ import {
   isRainyWeather,
   weatherKey,
 } from '@/data/fishing';
-import type { KitId, WaterWeather } from '@/data/fishing';
+import type { ContinentId, KitId, WaterWeather, Waterbody } from '@/data/fishing';
+import type { TranslationKey } from '@/data/translations';
 import { getProducts } from '@/data/products';
 import type { Product } from '@/data/products';
 import { KitCard } from '@/components/KitCard';
@@ -32,9 +39,33 @@ type MapPageProps = {
   onOpen: (product: Product) => void;
   onAdd: (product: Product) => void;
   onAddKit: (kitId: KitId) => void;
+  onOpenWater?: (waterId: string) => void;
 };
 
 type LiveWeather = WaterWeather & { trend: number };
+
+type WaterFilter = 'all' | 'ukraine' | ContinentId;
+
+const waterFilters: Array<{ id: WaterFilter; labelKey: TranslationKey }> = [
+  { id: 'all', labelKey: 'mapFilterAll' },
+  { id: 'ukraine', labelKey: 'mapFilterUkraine' },
+  ...continentIds.map((id) => ({ id, labelKey: continentLabelKeys[id] })),
+];
+
+const WORLD_CENTER: [number, number] = [18, 20];
+const WORLD_ZOOM = 0.5;
+
+function matchesWaterFilter(water: Waterbody, filter: WaterFilter) {
+  if (filter === 'all') return true;
+  if (filter === 'ukraine') return water.ukrainian;
+  // Ukrainian waters have their own chip and are not repeated under Europe.
+  return !water.ukrainian && water.continent === filter;
+}
+
+function matchesWaterQuery(water: Waterbody, needle: string) {
+  if (!needle) return true;
+  return `${water.name} ${water.region} ${water.description}`.toLowerCase().includes(needle);
+}
 
 /* Esri "Dark Gray Canvas" is a keyless dark basemap; the reference layer adds place labels. */
 const MAP_BASE_TILES =
@@ -54,7 +85,7 @@ function waterIcon(active: boolean) {
   });
 }
 
-export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProps) {
+export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit, onOpenWater }: MapPageProps) {
   const { t, language, openAssistant } = useLanguage();
   const waterbodies = useMemo(() => getWaterbodies(language), [language]);
   const products = useMemo(() => getProducts(language), [language]);
@@ -71,6 +102,15 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
     }
   }, [initialWaterId, waterbodies]);
 
+  const [waterFilter, setWaterFilter] = useState<WaterFilter>('all');
+  const [query, setQuery] = useState('');
+  const filteredWaterbodies = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return waterbodies.filter(
+      (water) => matchesWaterFilter(water, waterFilter) && matchesWaterQuery(water, needle),
+    );
+  }, [waterbodies, waterFilter, query]);
+
   const selectedWater = waterbodies.find((water) => water.id === selectedId) ?? waterbodies[0];
 
   /* ---------- Leaflet map ---------- */
@@ -82,13 +122,13 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
   useEffect(() => {
     const element = mapElementRef.current;
     if (!element || mapRef.current) return;
-    // On phones a slightly wider initial view keeps all waterbodies on screen.
-    const narrow = element.clientWidth > 0 && element.clientWidth < 560;
+    // Start with a whole-world overview so every waterbody on the map is visible.
     const map = L.map(element, {
-      center: narrow ? [49.0, 31.2] : [49.25, 31.2],
-      zoom: narrow ? 5 : 6,
-      minZoom: 4,
+      center: WORLD_CENTER,
+      zoom: WORLD_ZOOM,
+      minZoom: WORLD_ZOOM,
       maxZoom: 14,
+      zoomSnap: 0.5,
       scrollWheelZoom: false,
       zoomControl: true,
     });
@@ -142,6 +182,31 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
     lastFlown.current = selectedWater.id;
     map.flyTo([selectedWater.lat, selectedWater.lng], Math.max(map.getZoom(), 7), { duration: 0.7 });
   }, [selectedWater, initialWaterId]);
+
+  /* When a continent / Ukraine chip is chosen, frame that part of the world on the map. */
+  const didFilterMount = useRef(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!didFilterMount.current) {
+      didFilterMount.current = true;
+      return;
+    }
+    if (waterFilter === 'all') {
+      map.flyTo(WORLD_CENTER, WORLD_ZOOM, { duration: 0.8 });
+      return;
+    }
+    const group = waterbodies.filter((water) => matchesWaterFilter(water, waterFilter));
+    if (group.length === 0) return;
+    if (group.length === 1) {
+      map.flyTo([group[0].lat, group[0].lng], 7, { duration: 0.8 });
+      return;
+    }
+    map.flyToBounds(
+      L.latLngBounds(group.map((water) => [water.lat, water.lng] as [number, number])),
+      { padding: [36, 36], maxZoom: 6, duration: 0.8 },
+    );
+  }, [waterFilter, waterbodies]);
 
   /* ---------- Live weather (Open-Meteo, static fallback) ---------- */
   const [weatherById, setWeatherById] = useState<Record<string, LiveWeather>>({});
@@ -209,6 +274,18 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
 
   if (!selectedWater) return null;
 
+  const handleFilter = (id: WaterFilter) => {
+    setWaterFilter(id);
+    const needle = query.trim().toLowerCase();
+    const next = waterbodies.find(
+      (water) => matchesWaterFilter(water, id) && matchesWaterQuery(water, needle),
+    );
+    if (next && next.id !== selectedId) {
+      lastFlown.current = next.id;
+      setSelectedId(next.id);
+    }
+  };
+
   const weather: LiveWeather = weatherById[selectedWater.id] ?? { ...selectedWater.fallbackWeather, trend: 0 };
   const score = activityScore(weather, weather.trend);
   const pressureMm = Math.round(weather.pressure * 0.75006);
@@ -238,16 +315,69 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
         </div>
 
         <aside className="flex h-[360px] flex-col overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] sm:h-[480px] lg:h-[560px]">
-          <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3.5">
-            <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
-              <MapPin size={14} className="text-[var(--accent)]" /> {t('map')}
-            </span>
-            <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-bold text-[var(--muted)]">
-              {waterbodies.length}
-            </span>
+          <div className="border-b border-[var(--border)] px-4 pb-3 pt-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--muted)]">
+                <MapPin size={14} className="text-[var(--accent)]" /> {t('map')}
+              </span>
+              <span className="rounded-full border border-[var(--border)] px-2 py-0.5 text-[11px] font-bold text-[var(--muted)]">
+                {filteredWaterbodies.length === waterbodies.length
+                  ? waterbodies.length
+                  : `${filteredWaterbodies.length} / ${waterbodies.length}`}
+              </span>
+            </div>
+            <div className="relative mt-3">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('mapSearchPlaceholder')}
+                aria-label={t('mapSearchPlaceholder')}
+                className="h-9 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-2)] pl-8 pr-8 text-xs font-semibold text-[var(--ink)] outline-none transition placeholder:text-[var(--muted)] focus:border-[var(--accent-border)] [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={t('close')}
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--muted)] transition hover:text-[var(--ink)]"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+            <div className="mt-2.5 flex gap-1.5 overflow-x-auto pb-1 scrollbar-hidden">
+              {waterFilters.map(({ id, labelKey }) => {
+                const active = waterFilter === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleFilter(id)}
+                    aria-pressed={active}
+                    className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                      active
+                        ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'border-[var(--border)] text-[var(--ink-2)] hover:border-[var(--border-hover)]'
+                    }`}
+                  >
+                    {t(labelKey)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <div className="flex-1 space-y-1 overflow-y-auto p-2">
-            {waterbodies.map((water) => {
+            {filteredWaterbodies.length === 0 && (
+              <p className="px-3 py-6 text-center text-xs font-semibold text-[var(--muted)]">
+                {t('mapNoResults')}
+              </p>
+            )}
+            {filteredWaterbodies.map((water) => {
               const active = water.id === selectedWater.id;
               const live = weatherById[water.id];
               return (
@@ -317,6 +447,16 @@ export function MapPage({ initialWaterId, onOpen, onAdd, onAddKit }: MapPageProp
             </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
+              {onOpenWater && (
+                <button
+                  type="button"
+                  onClick={() => onOpenWater(selectedWater.id)}
+                  className={`${ghostButtonClass} px-4 py-2.5 text-xs`}
+                >
+                  <BookOpen size={15} className="text-[var(--accent)]" /> {t('watersOpen')}
+                  <ArrowRight size={13} />
+                </button>
+              )}
               <a
                 href={googleMapsUrl(selectedWater.lat, selectedWater.lng)}
                 target="_blank"
