@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Check, MapPin, RotateCcw, Send, ShoppingBag, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, MapPin, RotateCcw, Send, ShoppingBag, Sparkles, Wallet, X } from 'lucide-react';
 import type { KitId } from '@/data/fishing';
 import { getKit } from '@/data/fishing';
-import { getAssistantReply, assistantQuickPrompts } from '@/lib/assistant';
+import {
+  assistantBudgetRange,
+  assistantQuickPrompts,
+  getAssistantReply,
+  getBudgetAdvice,
+} from '@/lib/assistant';
 import { getProducts } from '@/data/products';
 import { currency, useLanguage } from '@/lib/ui';
 
@@ -34,6 +39,9 @@ export function AssistantWidget({ open, seed, onOpen, onClose, onAddKit, onOpenM
   const [draft, setDraft] = useState('');
   const [typing, setTyping] = useState(false);
   const [addedKits, setAddedKits] = useState<KitId[]>([]);
+  const [budgetOpen, setBudgetOpen] = useState(false);
+  const [budget, setBudget] = useState(assistantBudgetRange.default);
+  const budgetAdvice = useMemo(() => getBudgetAdvice(budget, language), [budget, language]);
 
   const nextId = useRef(1);
   const replyTimer = useRef<number | undefined>(undefined);
@@ -124,7 +132,10 @@ export function AssistantWidget({ open, seed, onOpen, onClose, onAddKit, onOpenM
   };
 
   const followUpPrompts = useMemo(
-    () => assistantQuickPrompts.filter((key) => key !== 'assistantQuickRod'),
+    () =>
+      assistantQuickPrompts.filter(
+        (key) => key !== 'assistantQuickRod' && key !== 'assistantQuickBudget',
+      ),
     [],
   );
 
@@ -177,6 +188,97 @@ export function AssistantWidget({ open, seed, onOpen, onClose, onAddKit, onOpenM
               <X size={17} />
             </button>
           </header>
+
+          {/* Budget consultant */}
+          {budgetOpen && (
+            <div className="shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-[var(--ink)]">
+                  <Wallet size={14} className="text-[var(--accent)]" /> {t('assistantBudgetLabel')}
+                </p>
+                <p className="font-display text-lg font-bold leading-none text-[var(--accent)]">
+                  {currency(budget)}
+                </p>
+              </div>
+              <input
+                type="range"
+                min={assistantBudgetRange.min}
+                max={assistantBudgetRange.max}
+                step={assistantBudgetRange.step}
+                value={budget}
+                onChange={(event) => setBudget(Number(event.target.value))}
+                aria-label={t('assistantBudgetLabel')}
+                className="mt-2.5 h-2 w-full cursor-pointer accent-[var(--accent)]"
+              />
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {assistantBudgetRange.presets.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setBudget(value)}
+                    aria-pressed={budget === value}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                      budget === value
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-2)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]'
+                    }`}
+                  >
+                    {currency(value)}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2.5 text-[11px] leading-4 text-[var(--muted)]">{t('assistantBudgetText')}</p>
+
+              {budgetAdvice.best ? (
+                <div className="mt-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
+                    {t('assistantBudgetBest')}
+                  </p>
+                  <ul className="assistant-scroll mt-1.5 max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                    {budgetAdvice.fits.map((kit) => {
+                      const added = addedKits.includes(kit.id);
+                      const isBest = kit.id === budgetAdvice.best?.id;
+                      return (
+                        <li
+                          key={kit.id}
+                          className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 ${
+                            isBest
+                              ? 'border-[var(--accent-border)] bg-[var(--surface)]'
+                              : 'border-[var(--border)] bg-[var(--surface)]'
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-bold text-[var(--ink)]">{kit.name}</p>
+                            <p className="mt-0.5 text-[11px] font-semibold text-[var(--muted)]">
+                              {kit.items.length} {t('assistantKitItems')} ·{' '}
+                              <span className="text-[var(--accent)]">{currency(kit.price)}</span>
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleAddKit(kit.id)}
+                            aria-label={`${t('assistantAddKit')} — ${kit.name}`}
+                            className={`flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-bold transition ${
+                              isBest
+                                ? 'bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)]'
+                                : 'border border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:border-[var(--accent-border)] hover:text-[var(--accent)]'
+                            }`}
+                          >
+                            {added ? <Check size={13} /> : <ShoppingBag size={13} />}
+                            {added ? t('assistantAdded') : t('assistantAddKit')}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : (
+                <p className="mt-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[11px] leading-4 text-[var(--ink-2)]">
+                  {t('assistantBudgetTooLow')} {currency(budgetAdvice.cheapest.price)}.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Transcript */}
           <div
@@ -296,7 +398,20 @@ export function AssistantWidget({ open, seed, onOpen, onClose, onAddKit, onOpenM
           </div>
 
           {/* Quick prompts */}
-          <div className="scrollbar-hidden flex shrink-0 gap-1.5 overflow-x-auto border-t border-[var(--border)] px-4 py-2.5">
+          <div className="scrollbar-hidden flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-[var(--border)] px-4 py-2.5">
+            <button
+              type="button"
+              onClick={() => setBudgetOpen((current) => !current)}
+              aria-expanded={budgetOpen}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition ${
+                budgetOpen
+                  ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]'
+                  : 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)] hover:bg-[var(--accent-soft-2)]'
+              }`}
+            >
+              <Wallet size={13} />
+              {t('assistantBudgetToggle')}
+            </button>
             {(messages.length ? followUpPrompts : assistantQuickPrompts).map((key) => (
               <button
                 key={key}

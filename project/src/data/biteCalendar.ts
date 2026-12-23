@@ -147,6 +147,16 @@ function moonBonus(date: Date): number {
 
 const clampScore = (value: number): number => Math.max(1, Math.min(10, Math.round(value)));
 
+/** Seasonal activity of a fish for a month (0 = January), 1–10, without lunar bonus. */
+export function getFishSeasonScore(fishId: FishId, monthIndex: number): number {
+  return clampScore(fishProfiles[fishId].season[((monthIndex % 12) + 12) % 12]);
+}
+
+/** Best time-of-day parts for a fish, ordered from most to least active. */
+export function getFishBestParts(fishId: FishId): DayPart[] {
+  return fishProfiles[fishId].bestParts;
+}
+
 function fishScore(date: Date, fishId: FishId): number {
   const month = date.getMonth();
   return clampScore(fishProfiles[fishId].season[month] + moonBonus(date));

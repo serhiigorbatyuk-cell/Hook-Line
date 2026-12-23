@@ -1,4 +1,15 @@
-import { Backpack, LayoutGrid, Ruler, Wheat, Worm } from 'lucide-react';
+import {
+  Backpack,
+  BarChart3,
+  Camera,
+  LayoutGrid,
+  Ruler,
+  SlidersHorizontal,
+  Timer,
+  Trophy,
+  Wheat,
+  Worm,
+} from 'lucide-react';
 import type { TranslationKey } from '@/data/translations';
 import type { ToolView } from '@/lib/ui';
 import { useLanguage } from '@/lib/ui';
@@ -14,6 +25,11 @@ const toolNavigation: Array<{ view: ToolView | 'tools'; labelKey: TranslationKey
   { view: 'groundbait-calculator', labelKey: 'groundbaitNav', icon: Wheat },
   { view: 'bait-picker', labelKey: 'baitPickerNav', icon: Worm },
   { view: 'packing-list', labelKey: 'packingListNav', icon: Backpack },
+  { view: 'rod-picker', labelKey: 'rodPickerNav', icon: SlidersHorizontal },
+  { view: 'fish-id', labelKey: 'fishIdNav', icon: Camera },
+  { view: 'fishing-timer', labelKey: 'fishingTimerNav', icon: Timer },
+  { view: 'catch-stats', labelKey: 'catchStatsNav', icon: BarChart3 },
+  { view: 'personal-records', labelKey: 'recordsNav', icon: Trophy },
 ];
 
 export function ToolSwitcher({ current, onNavigate }: ToolSwitcherProps) {

@@ -2,8 +2,10 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Backpack,
+  BarChart3,
   BookOpenCheck,
   CalendarRange,
+  Camera,
   Check,
   Clock,
   LayoutGrid,
@@ -13,7 +15,10 @@ import {
   MoonStar,
   Ruler,
   Search,
+  SlidersHorizontal,
   Target,
+  Timer,
+  Trophy,
   Wheat,
   Workflow,
   Wrench,
@@ -28,8 +33,10 @@ import {
 } from '@/data/academy';
 import type { AcademyCategory, AcademyDifficulty, AcademyEntry } from '@/data/academy';
 import { getFishName } from '@/data/fishing';
+import { isKnotId } from '@/data/knotAnimations';
 import { pickLocalized } from '@/data/localize';
 import type { TranslationKey } from '@/data/translations';
+import { KnotHelper } from '@/components/KnotHelper';
 import { ghostButtonClass, useLanguage } from '@/lib/ui';
 
 type AcademyPageProps = {
@@ -40,6 +47,11 @@ type AcademyPageProps = {
   onOpenGroundbait: () => void;
   onOpenBaitPicker: () => void;
   onOpenPackingList: () => void;
+  onOpenRodPicker: () => void;
+  onOpenFishId: () => void;
+  onOpenFishingTimer: () => void;
+  onOpenCatchStats: () => void;
+  onOpenPersonalRecords: () => void;
   onOpenTools: () => void;
 };
 
@@ -75,6 +87,11 @@ export function AcademyPage({
   onOpenGroundbait,
   onOpenBaitPicker,
   onOpenPackingList,
+  onOpenRodPicker,
+  onOpenFishId,
+  onOpenFishingTimer,
+  onOpenCatchStats,
+  onOpenPersonalRecords,
   onOpenTools,
 }: AcademyPageProps) {
   const { t, language } = useLanguage();
@@ -95,6 +112,11 @@ export function AcademyPage({
     { key: 'groundbait', icon: Wheat, titleKey: 'groundbaitNav' as const, textKey: 'groundbaitCardText' as const, onClick: onOpenGroundbait },
     { key: 'bait', icon: Worm, titleKey: 'baitPickerNav' as const, textKey: 'baitPickerCardText' as const, onClick: onOpenBaitPicker },
     { key: 'packing', icon: Backpack, titleKey: 'packingListNav' as const, textKey: 'packingListCardText' as const, onClick: onOpenPackingList },
+    { key: 'rod', icon: SlidersHorizontal, titleKey: 'rodPickerNav' as const, textKey: 'rodPickerCardText' as const, onClick: onOpenRodPicker },
+    { key: 'fish-id', icon: Camera, titleKey: 'fishIdNav' as const, textKey: 'fishIdCardText' as const, onClick: onOpenFishId },
+    { key: 'timer', icon: Timer, titleKey: 'fishingTimerNav' as const, textKey: 'fishingTimerCardText' as const, onClick: onOpenFishingTimer },
+    { key: 'stats', icon: BarChart3, titleKey: 'catchStatsNav' as const, textKey: 'catchStatsCardText' as const, onClick: onOpenCatchStats },
+    { key: 'records', icon: Trophy, titleKey: 'recordsNav' as const, textKey: 'recordsCardText' as const, onClick: onOpenPersonalRecords },
   ];
 
   const searchIndex = useMemo(
@@ -190,7 +212,7 @@ export function AcademyPage({
             <LayoutGrid size={14} className="text-[var(--accent)]" /> {t('toolsHubNav')} <ArrowRight size={14} />
           </button>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {helpers.map(({ key, icon: Icon, titleKey, textKey, onClick }) => (
             <article
               key={key}
@@ -406,20 +428,26 @@ export function AcademyPage({
                   </div>
 
                   <div className="mt-5 border-t border-[var(--border)] pt-5">
-                    <h3 className="font-display text-base font-bold text-[var(--ink)]">{t('academySteps')}</h3>
-                    <ol className="mt-3 grid gap-4">
-                      {selected.steps.map((item, index) => (
-                        <li key={index} className="flex gap-3">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] font-display text-xs font-bold text-[var(--accent)]">
-                            {index + 1}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-[var(--ink)]">{pickLocalized(item.title, language)}</p>
-                            <p className="mt-1 text-sm leading-6 text-[var(--ink-2)]">{pickLocalized(item.text, language)}</p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
+                    {selected.category === 'knots' && isKnotId(selected.id) ? (
+                      <KnotHelper knotId={selected.id} steps={selected.steps} />
+                    ) : (
+                      <>
+                        <h3 className="font-display text-base font-bold text-[var(--ink)]">{t('academySteps')}</h3>
+                        <ol className="mt-3 grid gap-4">
+                          {selected.steps.map((item, index) => (
+                            <li key={index} className="flex gap-3">
+                              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] font-display text-xs font-bold text-[var(--accent)]">
+                                {index + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-bold text-[var(--ink)]">{pickLocalized(item.title, language)}</p>
+                                <p className="mt-1 text-sm leading-6 text-[var(--ink-2)]">{pickLocalized(item.text, language)}</p>
+                              </div>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    )}
                   </div>
 
                   <div className="mt-5 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">

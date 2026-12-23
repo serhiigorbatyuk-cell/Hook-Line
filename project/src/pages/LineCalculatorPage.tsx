@@ -10,10 +10,11 @@ import {
 import type { TranslationKey } from '@/data/translations';
 import { ToolSwitcher } from '@/components/ToolSwitcher';
 import { fieldLabelClass, ghostButtonClass, inputClass, useLanguage } from '@/lib/ui';
+import type { ToolView } from '@/lib/ui';
 import { formatNumber } from '@/lib/format';
 
 type LineCalculatorPageProps = {
-  onNavigateTool: (view: 'tools' | 'line-calculator' | 'groundbait-calculator' | 'bait-picker' | 'packing-list') => void;
+  onNavigateTool: (view: ToolView | 'tools') => void;
 };
 
 type FieldKey = keyof LineCalculatorValues;

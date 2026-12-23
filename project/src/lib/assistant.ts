@@ -19,8 +19,36 @@ export const assistantQuickPrompts: TranslationKey[] = [
   'assistantQuickPike',
   'assistantQuickCarp',
   'assistantQuickWind',
+  'assistantQuickBudget',
   'assistantQuickRod',
 ];
+
+export const assistantBudgetRange = {
+  min: 1000,
+  max: 10000,
+  step: 100,
+  default: 4500,
+  presets: [3000, 4000, 5000, 7000],
+};
+
+export type BudgetAdvice = {
+  budget: number;
+  /** Kit that makes the most of the budget (the priciest affordable one). */
+  best: Kit | null;
+  /** Every affordable kit, best fit first. */
+  fits: Kit[];
+  cheapest: Kit;
+};
+
+/** Rank ready kits against an explicit budget. */
+export function getBudgetAdvice(budget: number, language: LanguageCode): BudgetAdvice {
+  const kits = getKits(language).slice().sort((a, b) => a.price - b.price);
+  const cheapest = kits[0];
+  const fits = kits
+    .filter((kit) => kit.price <= budget)
+    .sort((a, b) => b.price - a.price || b.items.length - a.items.length);
+  return { budget, best: fits[0] ?? null, fits, cheapest };
+}
 
 const rainStems = ['rain', 'дожд', 'дощ', 'deszcz', 'regen', 'pluie', 'pluv', 'lluv', 'piog', 'ploa', 'yagmur', 'yagis', 'dest', 'prsi'];
 const windStems = ['wind', 'вітер', 'вітр', 'віт', 'wiatr', 'wiat', 'vent', 'viento', 'vento', 'vant', 'ruzgar', 'firtina', 'storm', 'шторм', 'бурев', 'burz', 'orag', 'stormy', 'ветер', 'буря', 'ветр'];
@@ -258,7 +286,9 @@ function detectFaq(tokens: string[]): TranslationKey | undefined {
  */
 export function getAssistantReply(raw: string, language: LanguageCode, t: (key: TranslationKey) => string): AssistantReply {
   const tokens = tokenize(raw);
-  const allKits = getKits(language).slice().sort((a, b) => a.price - b.price);
+  const allKits = getKits(language)
+    .slice()
+    .sort((a, b) => a.price - b.price || b.items.length - a.items.length);
   const cheapest = allKits[0];
   const fish = detectFish(tokens);
   const water = detectWater(tokens, getWaterbodies(language));
@@ -299,8 +329,14 @@ export function getAssistantReply(raw: string, language: LanguageCode, t: (key: 
       chosen = getKit('storm-weather', language);
     }
 
-    const outKits: KitId[] = [chosen.id];
-    if (rough && chosen.id !== 'storm-weather') outKits.push('storm-weather');
+    let outKits: KitId[];
+    if (!preferred && budget !== undefined && affordable.length > 0) {
+      // Pure budget request: show the best fit and one cheaper alternative.
+      outKits = affordable.slice(-2).reverse().map((kit) => kit.id);
+    } else {
+      outKits = [chosen.id];
+    }
+    if (rough && !outKits.includes('storm-weather')) outKits.push('storm-weather');
 
     let text: string;
     if (budget !== undefined && affordable.length === 0) {
@@ -309,8 +345,11 @@ export function getAssistantReply(raw: string, language: LanguageCode, t: (key: 
     } else if (water && preferred && chosen.id === preferred.id) {
       text = `${water.name} (${water.region}). ${t('aiWaterIntro')} ${chosen.name}. ${chosen.description}`;
     } else if (!preferred) {
-      // Weather-only request: explain the weather, then offer the weather kit.
-      text = `${t('aiWeatherAnswer')} ${t('aiKitIntro')} ${chosen.name}. ${chosen.description}`;
+      // Budget-only request names the best fit; weather-only explains the weather first.
+      text =
+        budget !== undefined
+          ? `${t('assistantBudgetBest')}: ${chosen.name}. ${chosen.description}`
+          : `${t('aiWeatherAnswer')} ${t('aiKitIntro')} ${chosen.name}. ${chosen.description}`;
     } else {
       text = `${t('aiKitIntro')} ${chosen.name}. ${chosen.description}`;
     }

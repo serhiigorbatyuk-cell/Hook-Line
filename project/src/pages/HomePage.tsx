@@ -8,6 +8,7 @@ import {
   Fish as FishIcon,
   GraduationCap,
   LayoutGrid,
+  Lock,
   MapPin,
   NotebookPen,
   PackageCheck,
@@ -17,6 +18,7 @@ import {
   Star,
   ThumbsUp,
   Truck,
+  Users,
   Waves,
   Wind,
 } from 'lucide-react';
@@ -50,12 +52,15 @@ type HomePageProps = {
   onMap: () => void;
   onForecast: () => void;
   onLurePicker: () => void;
+  onCommunity: () => void;
   onWaters: () => void;
   onFishGuide: () => void;
   onDiary: () => void;
   onAcademy: () => void;
   onTools: () => void;
   onDelivery: () => void;
+  /** True for guests: map, forecast, lure picker, guide and delivery prompt to sign in. */
+  locked: boolean;
   onBrandCatalog: (brandId: BrandId) => void;
   onCategoryCatalog: (category: CategoryFilter) => void;
   comparedIds: string[];
@@ -113,12 +118,14 @@ export function HomePage({
   onMap,
   onForecast,
   onLurePicker,
+  onCommunity,
   onWaters,
   onFishGuide,
   onDiary,
   onAcademy,
   onTools,
   onDelivery,
+  locked,
   onBrandCatalog,
   onCategoryCatalog,
   comparedIds,
@@ -201,6 +208,7 @@ export function HomePage({
     { icon: NotebookPen, titleKey: 'diaryNav', textKey: 'diaryCardText', onClick: onDiary },
     { icon: GraduationCap, titleKey: 'academyNav', textKey: 'academyCardText', onClick: onAcademy },
     { icon: LayoutGrid, titleKey: 'toolsHubNav', textKey: 'toolsHubCardText', onClick: onTools },
+    { icon: Users, titleKey: 'communityNav', textKey: 'communityCardText', onClick: onCommunity },
   ];
 
   return (
@@ -337,14 +345,32 @@ export function HomePage({
               )}
 
               <div className="mt-4 flex flex-col gap-2.5">
-                <button type="button" onClick={onMap} className={`${ghostButtonClass} w-full`}>
+                <button
+                  type="button"
+                  onClick={onMap}
+                  title={locked ? t('authRequiredBadge') : undefined}
+                  className={`${ghostButtonClass} w-full`}
+                >
                   <MapPin size={16} className="text-[var(--accent)]" /> {t('exploreMap')}
+                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
-                <button type="button" onClick={onForecast} className={`${ghostButtonClass} w-full`}>
+                <button
+                  type="button"
+                  onClick={onForecast}
+                  title={locked ? t('authRequiredBadge') : undefined}
+                  className={`${ghostButtonClass} w-full`}
+                >
                   <CalendarDays size={16} className="text-[var(--accent)]" /> {t('forecastNav')}
+                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
-                <button type="button" onClick={onLurePicker} className={`${ghostButtonClass} w-full`}>
+                <button
+                  type="button"
+                  onClick={onLurePicker}
+                  title={locked ? t('authRequiredBadge') : undefined}
+                  className={`${ghostButtonClass} w-full`}
+                >
                   <Sparkles size={16} className="text-[var(--accent)]" /> {t('lurePickerNav')}
+                  {locked && <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />}
                 </button>
                 <button
                   type="button"
@@ -397,9 +423,15 @@ export function HomePage({
                   <button
                     type="button"
                     onClick={item.onClick}
+                    title={locked ? t('authRequiredBadge') : undefined}
                     className={`${ghostButtonClass} mt-5 w-full px-4 py-2.5 text-xs`}
                   >
-                    {t('toolsOpen')} <ArrowRight size={14} />
+                    {t('toolsOpen')}{' '}
+                    {locked ? (
+                      <Lock size={13} className="text-[var(--muted)]" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight size={14} />
+                    )}
                   </button>
                 </article>
               );
@@ -690,7 +722,8 @@ export function HomePage({
         </div>
       </section>
 
-      {/* Delivery */}
+      {/* Delivery — visible to signed-in users only */}
+      {!locked && (
       <section id="delivery" className="scroll-mt-24 border-t border-[var(--border)] bg-[var(--surface)] py-14 sm:py-20">
         <div className="container-wide grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
@@ -729,6 +762,7 @@ export function HomePage({
           </div>
         </div>
       </section>
+      )}
 
       {/* Own brands */}
       <section className="border-t border-[var(--border)] py-14 sm:py-20">
@@ -794,9 +828,11 @@ export function HomePage({
               </button>
               <button
                 onClick={onDelivery}
+                title={locked ? t('authRequiredBadge') : undefined}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] px-5 py-3.5 text-sm font-bold text-[var(--ink)] transition duration-200 hover:border-[var(--accent-border)] hover:bg-[var(--surface-2)] hover:text-[var(--accent)]"
               >
                 {t('delivery')}
+                {locked && <Lock size={14} className="text-[var(--muted)]" aria-hidden="true" />}
               </button>
             </div>
           </div>

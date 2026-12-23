@@ -557,6 +557,40 @@ input[type='checkbox'] {
 .water-pin.is-active::after {
   background: var(--accent-ink);
 }
+.leaflet-container .catch-marker {
+  background: transparent;
+  border: 0;
+}
+.catch-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 4px var(--accent-soft-2), 0 0 18px var(--glow);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+.catch-pin::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.catch-pin:hover {
+  transform: scale(1.12);
+}
+.catch-pin.is-active {
+  background: var(--accent);
+  transform: scale(1.22);
+  box-shadow: 0 0 0 6px var(--accent-soft-2), 0 0 26px var(--glow);
+}
+.catch-pin.is-active::after {
+  background: var(--accent-ink);
+}
 
 /* Assistant panel */
 @keyframes assistant-in {
@@ -577,6 +611,40 @@ input[type='checkbox'] {
   overscroll-behavior: contain;
 }
 
+/* Interactive knot helper */
+@keyframes knot-draw {
+  from {
+    stroke-dashoffset: 520;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.knot-draw {
+  stroke-dasharray: 520;
+  stroke-dashoffset: 0;
+  animation: knot-draw 0.9s ease-out both;
+}
+.knot-tip {
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes knot-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+.knot-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: knot-pulse 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -587,5 +655,12 @@ input[type='checkbox'] {
   .animate-glow-pulse,
   .animate-assistant-in {
     animation: none;
+  }
+  .knot-draw,
+  .knot-pulse {
+    animation: none;
+  }
+  .knot-tip {
+    transition: none;
   }
 }

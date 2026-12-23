@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   ClipboardList,
+  Clock,
   Cloud,
   CloudFog,
   CloudLightning,
@@ -22,12 +23,27 @@ import {
   Sun,
   Wind,
 } from 'lucide-react';
-import { activityScore, continentIds, continentLabelKeys, getWaterbodies, isRainyWeather, weatherKey } from '@/data/fishing';
-import type { Waterbody, WaterWeather } from '@/data/fishing';
+import {
+  activityScore,
+  continentIds,
+  continentLabelKeys,
+  fishIds,
+  getFishHint,
+  getFishName,
+  getWaterbodies,
+  isRainyWeather,
+  weatherKey,
+} from '@/data/fishing';
+import type { FishId, Waterbody, WaterWeather } from '@/data/fishing';
+import { biteLevel, biteLevelLabelKey, dayPartLabelKeys } from '@/data/biteCalendar';
+import { getBaitRecommendations, seasonForMonth } from '@/data/baitPicker';
 import { getFishingChecklist } from '@/data/checklist';
 import type { ChecklistGroup } from '@/data/checklist';
+import { loadDiaryEntries } from '@/data/diary';
+import { getPersonalForecast } from '@/data/personalForecast';
 import { getProducts } from '@/data/products';
 import type { Product } from '@/data/products';
+import { pickLocalized } from '@/data/localize';
 import { AdCard } from '@/components/AdCard';
 import type { LanguageCode, TranslationKey } from '@/data/translations';
 import { currency, ghostButtonClass, useLanguage } from '@/lib/ui';
@@ -237,6 +253,35 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
   const [selectedId, setSelectedId] = useState(() => waterbodies[0]?.id ?? '');
   const selectedWater = waterbodies.find((water) => water.id === selectedId) ?? waterbodies[0];
 
+  const diaryEntries = useMemo(() => loadDiaryEntries(), []);
+  const diaryFish = useMemo<FishId | null>(() => {
+    const counts = new Map<FishId, number>();
+    diaryEntries.forEach((entry) => {
+      if (entry.fishId) counts.set(entry.fishId, (counts.get(entry.fishId) ?? 0) + 1);
+    });
+    let best: FishId | null = null;
+    let bestCount = 0;
+    counts.forEach((count, id) => {
+      if (count > bestCount) {
+        bestCount = count;
+        best = id;
+      }
+    });
+    return best;
+  }, [diaryEntries]);
+  const [fishChoice, setFishChoice] = useState<FishId | null>(null);
+  const waterFishIds = selectedWater?.fishIds ?? [];
+  const activeFish: FishId =
+    fishChoice ??
+    (diaryFish && (waterFishIds.length === 0 || waterFishIds.includes(diaryFish))
+      ? diaryFish
+      : waterFishIds[0] ?? diaryFish ?? 'pike');
+  const otherFishIds = useMemo(
+    () => fishIds.filter((id) => !(selectedWater?.fishIds ?? []).includes(id)),
+    [selectedWater],
+  );
+  const [focusDay, setFocusDay] = useState<number | null>(null);
+
   const [result, setResult] = useState<ForecastResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [checklistDay, setChecklistDay] = useState(0);
@@ -264,6 +309,10 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
   useEffect(() => {
     setChecklistDay(0);
   }, [selectedWaterKey]);
+
+  useEffect(() => {
+    setFocusDay(null);
+  }, [selectedWaterKey, activeFish]);
 
   useEffect(() => {
     if (!selectedWater) return;
@@ -310,10 +359,22 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
     };
   }, [selectedWater]);
 
+  const current = result && selectedWater && result.waterId === selectedWater.id ? result : null;
+  const personal = useMemo(
+    () => (current && selectedWater ? getPersonalForecast(current.days, activeFish, selectedWater) : null),
+    [current, selectedWater, activeFish],
+  );
+
   if (!selectedWater) return null;
 
-  const current = result && result.waterId === selectedWater.id ? result : null;
   const showLoading = !current && loading;
+  const focusIndex = personal
+    ? focusDay === null
+      ? personal.bestIndex
+      : Math.max(0, Math.min(focusDay, personal.items.length - 1))
+    : 0;
+  const focusedPersonal = personal?.items[focusIndex] ?? null;
+  const baitRecommendation = getBaitRecommendations(activeFish, seasonForMonth(new Date().getMonth()))[0] ?? null;
   const tips = current ? planningTips(current.days) : [];
   const safeDayIndex = current ? Math.min(checklistDay, Math.max(0, current.days.length - 1)) : 0;
   const checklistForecastDay = current?.days[safeDayIndex] ?? null;
@@ -451,6 +512,237 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
             </p>
           )}
 
+          {personal && personal.bestDay && focusedPersonal && (
+            <section className="mt-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                <div className="min-w-0 max-w-2xl">
+                  <p className="eyebrow flex items-center gap-2">
+                    <Sparkles size={13} className="text-[var(--accent)]" />
+                    {t('forecastPersonalEyebrow')}
+                  </p>
+                  <h3 className="mt-2 font-display text-2xl font-bold tracking-[-0.03em] text-[var(--ink)]">
+                    {t('forecastPersonalTitle')}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-[var(--ink-2)]">{t('forecastFishHint')}</p>
+                  <p className="mt-2 text-xs font-semibold leading-5 text-[var(--muted)]">
+                    {getFishName(activeFish, language)} — {getFishHint(activeFish, language)}
+                  </p>
+                </div>
+                <div className="w-full shrink-0 lg:w-72">
+                  <label
+                    htmlFor="forecast-fish"
+                    className="text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--muted)]"
+                  >
+                    {t('forecastPickFish')}
+                  </label>
+                  <div className="relative mt-2">
+                    <FishIcon
+                      size={15}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--accent)]"
+                    />
+                    <select
+                      id="forecast-fish"
+                      value={activeFish}
+                      onChange={(event) => setFishChoice(event.target.value as FishId)}
+                      className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--field)] pl-10 pr-9 text-sm font-bold text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
+                    >
+                      {waterFishIds.length > 0 && (
+                        <optgroup label={t('fishInWater')}>
+                          {waterFishIds.map((id) => (
+                            <option key={id} value={id}>
+                              {getFishName(id, language)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {otherFishIds.length > 0 && (
+                        <optgroup label={t('forecastOtherFish')}>
+                          {otherFishIds.map((id) => (
+                            <option key={id} value={id}>
+                              {getFishName(id, language)}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </select>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                    >
+                      ▾
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] font-semibold leading-4 text-[var(--muted)]">
+                    {diaryFish
+                      ? `${t('forecastDiaryHint')}: ${getFishName(diaryFish, language)}`
+                      : t('forecastDiaryEmpty')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
+                    {t('forecastBestDay')}
+                  </p>
+                  <p className="mt-1.5 text-sm font-bold text-[var(--ink)]">
+                    {dayLabel(personal.bestDay.day.date, personal.bestIndex, language, t)} ·{' '}
+                    {shortDate(personal.bestDay.day.date, language)}
+                  </p>
+                  <div className="mt-2 flex items-end gap-3">
+                    <span className="font-display text-4xl font-bold leading-none text-[var(--accent)]">
+                      {personal.bestDay.score}
+                      <span className="text-lg text-[var(--ink-2)]">/10</span>
+                    </span>
+                    <span className="pb-1 text-xs font-bold text-[var(--ink)]">
+                      {t(biteLevelLabelKey(personal.bestDay.level))}
+                    </span>
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                  <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+                    {t('forecastPersonalAverage')}
+                  </p>
+                  <p className="mt-2 font-display text-3xl font-bold leading-none text-[var(--ink)]">
+                    {personal.averageScore.toFixed(1)}
+                    <span className="text-base text-[var(--muted)]">/10</span>
+                  </p>
+                  <p className="mt-2 text-xs font-bold text-[var(--accent)]">
+                    {t(biteLevelLabelKey(biteLevel(Math.round(personal.averageScore))))}
+                  </p>
+                </div>
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                  <p className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+                    <Clock size={12} className="text-[var(--accent)]" />
+                    {t('forecastBestTime')}
+                  </p>
+                  <p className="mt-2 font-display text-2xl font-bold leading-none text-[var(--ink)]">
+                    {t(dayPartLabelKeys[personal.bestDay.bestPart])}
+                  </p>
+                  <p className="mt-2 text-xs font-semibold text-[var(--ink-2)]">
+                    {getFishName(activeFish, language)} · {t(biteLevelLabelKey(personal.bestDay.level))}
+                  </p>
+                </div>
+                {baitRecommendation && (
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                    <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+                      {t('forecastRecommendedBait')}
+                    </p>
+                    <p className="mt-2 font-display text-lg font-bold leading-tight text-[var(--ink)]">
+                      {pickLocalized(baitRecommendation.bait.name, language)}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-5 text-[var(--ink-2)]">
+                      {pickLocalized(baitRecommendation.note, language)}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 border-t border-[var(--border)] pt-5">
+                <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('forecastPersonalScore')}>
+                  {personal.items.map((item, index) => {
+                    const active = index === focusIndex;
+                    const isBest = index === personal.bestIndex;
+                    return (
+                      <button
+                        key={item.day.date}
+                        type="button"
+                        onClick={() => setFocusDay(index)}
+                        aria-pressed={active}
+                        className={`flex min-w-[116px] flex-1 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition sm:flex-none ${
+                          active
+                            ? 'border-[var(--accent)] bg-[var(--accent-soft-2)] text-[var(--accent)]'
+                            : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-2)] hover:border-[var(--accent-border)]'
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate">{dayLabel(item.day.date, index, language, t)}</span>
+                          <span className="mt-0.5 block text-[10px] font-semibold opacity-70">
+                            {shortDate(item.day.date, language)}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block font-display text-base leading-none">{item.score}/10</span>
+                          {isBest && (
+                            <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.04em]">
+                              {t('forecastBestDayBadge')}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-4 grid gap-4 lg:grid-cols-2">
+                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-2)] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--muted)]">
+                          {t('forecastPersonalScore')}
+                        </p>
+                        <p className="mt-1 font-display text-lg font-bold leading-tight text-[var(--ink)]">
+                          {dayLabel(focusedPersonal.day.date, focusIndex, language, t)} ·{' '}
+                          {t(biteLevelLabelKey(focusedPersonal.level))}
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-display text-3xl font-bold leading-none text-[var(--accent)]">
+                        {focusedPersonal.score}
+                        <span className="text-sm text-[var(--muted)]">/10</span>
+                      </span>
+                    </div>
+                    <div className="mt-3 flex gap-0.5" aria-hidden="true">
+                      {Array.from({ length: 10 }, (_, bar) => (
+                        <span
+                          key={bar}
+                          className={`h-2 flex-1 rounded-full ${
+                            bar < focusedPersonal.score ? 'bg-[var(--accent)]' : 'bg-[var(--surface-3)]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <ul className="mt-4 flex flex-wrap gap-1.5">
+                      {focusedPersonal.factors.map((factor) => (
+                        <li
+                          key={factor.key}
+                          className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-4 ${
+                            factor.tone === 'positive'
+                              ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                              : 'border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error-text)]'
+                          }`}
+                        >
+                          {factor.tone === 'positive' ? '+' : '−'} {t(factor.key)}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-[var(--ink-2)]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock size={12} className="text-[var(--accent)]" />
+                        {t('forecastBestTime')}: {t(dayPartLabelKeys[focusedPersonal.bestPart])}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Activity size={12} className="text-[var(--accent)]" />
+                        {t('forecastWeatherScore')}: {focusedPersonal.day.activity}/10
+                      </span>
+                    </p>
+                  </div>
+                  <div className="flex flex-col rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)] p-4">
+                    <p className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--accent)]">
+                      {t('forecastPersonalTip')}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-[var(--ink)]">{t(focusedPersonal.tipKey)}</p>
+                    {baitRecommendation && (
+                      <p className="mt-auto pt-3 text-xs leading-5 text-[var(--ink-2)]">
+                        <span className="font-bold text-[var(--ink)]">{t('forecastRecommendedBait')}:</span>{' '}
+                        {pickLocalized(baitRecommendation.bait.name, language)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
           <section className="mt-6">
             <div className="mb-4 flex items-center gap-2">
               <CalendarDays size={16} className="text-[var(--accent)]" />
@@ -460,7 +752,10 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {current.days.map((day, index) => (
+              {current.days.map((day, index) => {
+                const personalDay = personal?.items[index];
+                const isBestPersonalDay = Boolean(personal && index === personal.bestIndex);
+                return (
                 <article
                   key={day.date}
                   className="flex flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:shadow-[0_22px_46px_-24px_var(--glow)] sm:p-5"
@@ -526,8 +821,30 @@ export function ForecastPage({ onMap, onOpen, onAdd }: ForecastPageProps) {
                       ))}
                     </div>
                   </div>
+
+                  {personalDay && (
+                    <div
+                      className={`mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-bold ${
+                        isBestPersonalDay
+                          ? 'border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                          : 'border-[var(--border)] bg-[var(--surface-2)] text-[var(--ink-2)]'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <FishIcon size={12} className="shrink-0 text-[var(--accent)]" />
+                        <span className="truncate">{getFishName(activeFish, language)}</span>
+                        {isBestPersonalDay && (
+                          <span className="shrink-0 rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.03em] text-[var(--accent-ink)]">
+                            {t('forecastBestDayBadge')}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-[var(--accent)]">{personalDay.score}/10</span>
+                    </div>
+                  )}
                 </article>
-              ))}
+                );
+              })}
             </div>
           </section>
 

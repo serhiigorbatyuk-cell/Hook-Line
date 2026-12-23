@@ -22,6 +22,7 @@ import { SuccessPage } from '@/pages/SuccessPage';
 import { FavoritesPage } from '@/pages/FavoritesPage';
 import { ForecastPage } from '@/pages/ForecastPage';
 import { LurePickerPage } from '@/pages/LurePickerPage';
+import { CommunityPage } from '@/pages/CommunityPage';
 import { DiaryPage } from '@/pages/DiaryPage';
 import { WatersPage } from '@/pages/WatersPage';
 import { WaterPage } from '@/pages/WaterPage';
@@ -35,10 +36,17 @@ import { LineCalculatorPage } from '@/pages/LineCalculatorPage';
 import { GroundbaitCalculatorPage } from '@/pages/GroundbaitCalculatorPage';
 import { BaitPickerPage } from '@/pages/BaitPickerPage';
 import { PackingListPage } from '@/pages/PackingListPage';
-import { COMPARE_LIMIT, LanguageContext, themeOptions } from '@/lib/ui';
+import { RodPickerPage } from '@/pages/RodPickerPage';
+import { FishIdPage } from '@/pages/FishIdPage';
+import { FishingTimerPage } from '@/pages/FishingTimerPage';
+import { CatchStatsPage } from '@/pages/CatchStatsPage';
+import { PersonalRecordsPage } from '@/pages/PersonalRecordsPage';
+import { COMPARE_LIMIT, LanguageContext, requiresAccount, themeOptions } from '@/lib/ui';
 import type { CartItem, LinkedAccount, OrderDetails, SectionId, Theme, View } from '@/lib/ui';
 
 type AssistantSeed = { text: string; nonce: number } | null;
+/** Target the guest tried to open before signing in; opened right after the account is linked. */
+type PendingAccess = { view: View } | { section: SectionId } | null;
 
 export default function App() {
   const [view, setView] = useState<View>('home');
@@ -108,6 +116,8 @@ export default function App() {
     }
   });
   const [accountOpen, setAccountOpen] = useState(false);
+  /** Section the guest tried to open; opened automatically after they sign in. */
+  const [pendingAccess, setPendingAccess] = useState<PendingAccess>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantSeed, setAssistantSeed] = useState<AssistantSeed>(null);
   const seedNonce = useRef(0);
@@ -185,22 +195,54 @@ export default function App() {
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  const navigate = useCallback((nextView: View) => {
-    setView(nextView);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const navigate = useCallback(
+    (nextView: View) => {
+      if (requiresAccount(nextView) && !account) {
+        setPendingAccess({ view: nextView });
+        setAccountOpen(true);
+        return;
+      }
+      setView(nextView);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [account],
+  );
+
+  // If the account is unlinked while a registered-only section is open, leave it.
+  useEffect(() => {
+    if (!account && requiresAccount(view)) setView('home');
+  }, [account, view]);
 
   const closeAccountDialog = useCallback(() => {
     setAccountOpen(false);
+    setPendingAccess(null);
   }, []);
 
-  const handleAccountLink = useCallback((linked: LinkedAccount) => {
-    setAccount(linked);
-    setAccountOpen(false);
-  }, []);
+  const handleAccountLink = useCallback(
+    (linked: LinkedAccount) => {
+      setAccount(linked);
+      setAccountOpen(false);
+      if (!pendingAccess) return;
+      if ('view' in pendingAccess) {
+        setView(pendingAccess.view);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        const target = pendingAccess.section;
+        setView('home');
+        window.setTimeout(
+          () => document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+          120,
+        );
+      }
+      setPendingAccess(null);
+    },
+    [pendingAccess],
+  );
 
   const handleAccountUnlink = useCallback(() => {
     setAccount(null);
+    setPendingAccess(null);
+    setView((current) => (requiresAccount(current) ? 'home' : current));
   }, []);
 
   const goToCatalog = useCallback(() => {
@@ -329,6 +371,11 @@ export default function App() {
   }, [navigate]);
 
   const goToSection = (section: SectionId) => {
+    if (section === 'delivery' && !account) {
+      setPendingAccess({ section });
+      setAccountOpen(true);
+      return;
+    }
     const scroll = () => document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (view !== 'home') {
       setView('home');
@@ -342,6 +389,14 @@ export default function App() {
     setSelectedProductId(product.id);
     navigate('product');
   };
+
+  const openProductById = useCallback(
+    (productId: string) => {
+      setSelectedProductId(productId);
+      navigate('product');
+    },
+    [navigate],
+  );
 
   const openAssistant = useCallback((seed?: string) => {
     setAssistantOpen(true);
@@ -419,7 +474,7 @@ export default function App() {
     />
   );
 
-  const shownView: View = view;
+  const shownView: View = !account && requiresAccount(view) ? 'home' : view;
   let content;
   if (shownView === 'home')
     content = (
@@ -431,12 +486,14 @@ export default function App() {
         onMap={() => goToMap()}
         onForecast={() => navigate('forecast')}
         onLurePicker={() => navigate('lure-picker')}
+        onCommunity={() => navigate('community')}
         onWaters={() => navigate('waters')}
         onFishGuide={() => openFishGuide()}
         onDiary={() => goToDiary()}
         onAcademy={() => navigate('academy')}
         onTools={() => navigate('tools')}
         onDelivery={() => goToSection('delivery')}
+        locked={!account}
         onBrandCatalog={openBrandCatalog}
         onCategoryCatalog={openCategoryCatalog}
         comparedIds={compareIds}
@@ -504,6 +561,8 @@ export default function App() {
     );
   if (shownView === 'lure-picker')
     content = <LurePickerPage onOpen={openProduct} onAdd={addToCart} onCatalogLures={goToLureCatalog} />;
+  if (shownView === 'community')
+    content = <CommunityPage accountName={account?.name ?? ''} onOpenWater={openWater} />;
   if (shownView === 'compare')
     content = (
       <ComparePage
@@ -571,6 +630,11 @@ export default function App() {
         onOpenGroundbait={() => navigate('groundbait-calculator')}
         onOpenBaitPicker={() => openBaitPicker()}
         onOpenPackingList={() => navigate('packing-list')}
+        onOpenRodPicker={() => navigate('rod-picker')}
+        onOpenFishId={() => navigate('fish-id')}
+        onOpenFishingTimer={() => navigate('fishing-timer')}
+        onOpenCatchStats={() => navigate('catch-stats')}
+        onOpenPersonalRecords={() => navigate('personal-records')}
         onOpenTools={() => navigate('tools')}
       />
     );
@@ -600,6 +664,11 @@ export default function App() {
         onOpenGroundbait={() => navigate('groundbait-calculator')}
         onOpenBait={() => openBaitPicker()}
         onOpenPacking={() => navigate('packing-list')}
+        onOpenRodPicker={() => navigate('rod-picker')}
+        onOpenFishId={() => navigate('fish-id')}
+        onOpenTimer={() => navigate('fishing-timer')}
+        onOpenStats={() => navigate('catch-stats')}
+        onOpenRecords={() => navigate('personal-records')}
         onOpenAcademy={() => navigate('academy')}
         onOpenTripCalendar={() => goToTripCalendar()}
       />
@@ -627,6 +696,45 @@ export default function App() {
         onOpenRig={(fishId) => openRigBuilder(fishId)}
       />
     );
+  if (shownView === 'rod-picker')
+    content = (
+      <RodPickerPage
+        onNavigateTool={(next) => navigate(next)}
+        onOpenProduct={(productId) => openProductById(productId)}
+        onOpenCatalogRods={() => openCategoryCatalog('rods')}
+      />
+    );
+  if (shownView === 'fish-id')
+    content = (
+      <FishIdPage
+        onNavigateTool={(next) => navigate(next)}
+        onOpenGuide={(fishId) => openFishGuide(fishId)}
+        onOpenBait={(fishId) => openBaitPicker(fishId)}
+        onAddToDiary={(fishId) => goToDiary(undefined, fishId)}
+      />
+    );
+  if (shownView === 'fishing-timer')
+    content = <FishingTimerPage onNavigateTool={(next) => navigate(next)} onOpenDiary={() => goToDiary()} />;
+  if (shownView === 'catch-stats')
+    content = (
+      <CatchStatsPage
+        onNavigateTool={(next) => navigate(next)}
+        onOpenDiary={() => goToDiary()}
+        onOpenRecords={() => navigate('personal-records')}
+        onOpenWater={openWater}
+        onOpenFishGuide={openFishGuide}
+      />
+    );
+  if (shownView === 'personal-records')
+    content = (
+      <PersonalRecordsPage
+        onNavigateTool={(next) => navigate(next)}
+        onOpenDiary={() => goToDiary()}
+        onOpenStats={() => navigate('catch-stats')}
+        onOpenFishGuide={openFishGuide}
+        onOpenWater={openWater}
+      />
+    );
   if (shownView === 'cart') content = cartView;
   if (shownView === 'checkout')
     content = cart.length ? (
@@ -649,6 +757,7 @@ export default function App() {
           favoritesCount={favoriteProducts.length}
           account={account}
           onAccount={() => {
+            setPendingAccess(null);
             setAccountOpen(true);
           }}
           searchValue={query}
@@ -675,6 +784,7 @@ export default function App() {
         <Footer
           onHome={() => navigate('home')}
           onCatalog={goToCatalog}
+          onCommunity={() => navigate('community')}
           onWaters={() => navigate('waters')}
           onFishGuide={() => openFishGuide()}
           onDiary={() => goToDiary()}
@@ -687,7 +797,13 @@ export default function App() {
           onGroundbaitCalculator={() => navigate('groundbait-calculator')}
           onBaitPicker={() => openBaitPicker()}
           onPackingList={() => navigate('packing-list')}
+          onRodPicker={() => navigate('rod-picker')}
+          onFishId={() => navigate('fish-id')}
+          onFishingTimer={() => navigate('fishing-timer')}
+          onCatchStats={() => navigate('catch-stats')}
+          onPersonalRecords={() => navigate('personal-records')}
           onSection={goToSection}
+          locked={!account}
         />
         <AssistantWidget
           open={assistantOpen}
@@ -704,6 +820,7 @@ export default function App() {
           favoritesCount={favoriteProducts.length}
           cartCount={cartCount}
           compareCount={compareIds.length}
+          prompt={pendingAccess ? ('view' in pendingAccess ? 'features' : 'delivery') : null}
           onLink={handleAccountLink}
           onUnlink={handleAccountUnlink}
         />

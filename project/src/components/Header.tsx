@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
+  BarChart3,
   BookOpen,
   CalendarRange,
+  Camera,
   Check,
   ChevronDown,
   GraduationCap,
   Heart,
   Languages,
   LayoutGrid,
+  Lock,
   Menu,
   MoonStar,
   NotebookPen,
@@ -16,7 +19,11 @@ import {
   Ruler,
   Search,
   ShoppingBag,
+  SlidersHorizontal,
+  Timer,
+  Trophy,
   UserRound,
+  Users,
   Waves,
   Wheat,
   Wrench,
@@ -147,15 +154,20 @@ export function Header({
     onSection(section);
   };
 
-  const primaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void }> = [
+  const primaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void; locked?: boolean }> = [
     { key: 'home', active: currentView === 'home', onClick: () => navigate('home') },
     { key: 'catalog', active: currentView === 'catalog' || currentView === 'compare', onClick: () => navigate('catalog') },
-    { key: 'map', active: currentView === 'map', onClick: () => navigate('map') },
-    { key: 'forecastNav', active: currentView === 'forecast', onClick: () => navigate('forecast') },
-    { key: 'lurePickerNav', active: currentView === 'lure-picker', onClick: () => navigate('lure-picker') },
+    { key: 'map', active: currentView === 'map', onClick: () => navigate('map'), locked: !account },
+    { key: 'forecastNav', active: currentView === 'forecast', onClick: () => navigate('forecast'), locked: !account },
+    {
+      key: 'lurePickerNav',
+      active: currentView === 'lure-picker',
+      onClick: () => navigate('lure-picker'),
+      locked: !account,
+    },
   ];
-  const secondaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void }> = [
-    { key: 'delivery', active: false, onClick: () => goToSection('delivery') },
+  const secondaryNavItems: Array<{ key: TranslationKey; active: boolean; onClick: () => void; locked?: boolean }> = [
+    { key: 'delivery', active: false, onClick: () => goToSection('delivery'), locked: !account },
     { key: 'about', active: false, onClick: () => goToSection('about') },
   ];
   const guideItems: Array<{ key: TranslationKey; view: View; icon: typeof Waves }> = [
@@ -171,6 +183,11 @@ export function Header({
     { key: 'groundbaitNav', view: 'groundbait-calculator', icon: Wheat },
     { key: 'baitPickerNav', view: 'bait-picker', icon: Worm },
     { key: 'packingListNav', view: 'packing-list', icon: Backpack },
+    { key: 'rodPickerNav', view: 'rod-picker', icon: SlidersHorizontal },
+    { key: 'fishIdNav', view: 'fish-id', icon: Camera },
+    { key: 'fishingTimerNav', view: 'fishing-timer', icon: Timer },
+    { key: 'catchStatsNav', view: 'catch-stats', icon: BarChart3 },
+    { key: 'recordsNav', view: 'personal-records', icon: Trophy },
   ];
   const guideActive =
     currentView === 'waters' ||
@@ -185,7 +202,12 @@ export function Header({
     currentView === 'line-calculator' ||
     currentView === 'groundbait-calculator' ||
     currentView === 'bait-picker' ||
-    currentView === 'packing-list';
+    currentView === 'packing-list' ||
+    currentView === 'rod-picker' ||
+    currentView === 'fish-id' ||
+    currentView === 'fishing-timer' ||
+    currentView === 'catch-stats' ||
+    currentView === 'personal-records';
   const isGuideItemActive = (view: View) =>
     currentView === view || (view === 'waters' && currentView === 'water');
 
@@ -216,7 +238,7 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--header-bg)] backdrop-blur-xl">
-      <div className="header-wide flex h-14 items-center gap-2 sm:h-[74px] sm:gap-4 lg:gap-4 xl:gap-5">
+      <div className="header-wide flex h-14 items-center gap-2 sm:h-[74px] sm:gap-4 lg:gap-4 xl:gap-5 2xl:gap-3">
         <button className="flex shrink-0 items-center gap-2.5 text-left sm:gap-3" onClick={() => navigate('home')}>
           <img
             src="/logo.png"
@@ -233,11 +255,12 @@ export function Header({
           </span>
         </button>
 
-        <nav className="hidden items-center gap-2.5 text-[13px] font-semibold 2xl:flex">
+        <nav className="hidden items-center gap-2.5 text-[13px] font-semibold 2xl:flex 2xl:gap-1.5 2xl:text-[12.5px]">
           {primaryNavItems.map((item) => (
             <button
               key={item.key}
               onClick={item.onClick}
+              title={item.locked ? t('authRequiredBadge') : undefined}
               className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
                 item.active ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
@@ -259,6 +282,7 @@ export function Header({
               }}
               aria-haspopup="true"
               aria-expanded={guideMenuOpen}
+              title={!account ? t('authRequiredBadge') : undefined}
               className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
                 guideActive || guideMenuOpen ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
@@ -279,11 +303,16 @@ export function Header({
                       key={item.key}
                       type="button"
                       onClick={() => navigate(item.view)}
+                      title={!account ? t('authRequiredBadge') : undefined}
                       className={`${optionBase} ${active ? optionActiveClass : optionIdleClass}`}
                     >
                       <Icon size={16} className="shrink-0" />
                       <span className="flex-1">{t(item.key)}</span>
-                      {active && <Check size={14} className="shrink-0" />}
+                      {!account ? (
+                        <Lock size={14} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />
+                      ) : (
+                        active && <Check size={14} className="shrink-0" />
+                      )}
                     </button>
                   );
                 })}
@@ -291,10 +320,25 @@ export function Header({
             )}
           </div>
 
+          <button
+            type="button"
+            onClick={() => navigate('community')}
+            title={!account ? t('authRequiredBadge') : undefined}
+            className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
+              currentView === 'community' ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
+            }`}
+          >
+            {t('communityNav')}
+            {currentView === 'community' && (
+              <span className="absolute -bottom-2 left-0 h-0.5 w-full rounded-full bg-[var(--accent)] shadow-[0_0_10px_var(--glow)]" />
+            )}
+          </button>
+
           {secondaryNavItems.map((item) => (
             <button
               key={item.key}
               onClick={item.onClick}
+              title={item.locked ? t('authRequiredBadge') : undefined}
               className={`relative inline-flex items-center gap-1 whitespace-nowrap transition ${
                 item.active ? 'text-[var(--accent)]' : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
               }`}
@@ -307,7 +351,7 @@ export function Header({
           ))}
         </nav>
 
-        <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2 2xl:gap-1.5">
           {searchField('hidden w-[300px] shrink-0 lg:block xl:w-[400px] 2xl:w-[320px]')}
 
           <div className="relative hidden lg:block" ref={languageMenuRef}>
@@ -473,6 +517,7 @@ export function Header({
                 <button
                   key={item.key}
                   onClick={item.onClick}
+                  title={item.locked ? t('authRequiredBadge') : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-3 py-3 text-left transition ${
                     item.active
                       ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
@@ -480,6 +525,7 @@ export function Header({
                   }`}
                 >
                   <span>{t(item.key)}</span>
+                  {item.locked && <Lock size={13} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />}
                 </button>
               ))}
 
@@ -495,6 +541,7 @@ export function Header({
                       key={item.key}
                       type="button"
                       onClick={() => navigate(item.view)}
+                      title={!account ? t('authRequiredBadge') : undefined}
                       className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-3 text-left transition ${
                         active
                           ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
@@ -502,16 +549,36 @@ export function Header({
                       }`}
                     >
                       <Icon size={16} className={active ? 'shrink-0 text-[var(--accent)]' : 'shrink-0 text-[var(--muted)]'} />
-                      <span>{t(item.key)}</span>
+                      <span className="flex-1">{t(item.key)}</span>
+                      {!account && <Lock size={13} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />}
                     </button>
                   );
                 })}
               </div>
 
+              <button
+                type="button"
+                onClick={() => navigate('community')}
+                title={!account ? t('authRequiredBadge') : undefined}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-3 text-left transition ${
+                  currentView === 'community'
+                    ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
+                    : 'text-[var(--ink-2)] hover:bg-[var(--surface-2)] hover:text-[var(--ink)]'
+                }`}
+              >
+                <Users
+                  size={16}
+                  className={currentView === 'community' ? 'shrink-0 text-[var(--accent)]' : 'shrink-0 text-[var(--muted)]'}
+                />
+                <span className="flex-1">{t('communityNav')}</span>
+                {!account && <Lock size={13} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />}
+              </button>
+
               {secondaryNavItems.map((item) => (
                 <button
                   key={item.key}
                   onClick={item.onClick}
+                  title={item.locked ? t('authRequiredBadge') : undefined}
                   className={`flex items-center justify-between gap-2 rounded-lg px-3 py-3 text-left transition ${
                     item.active
                       ? 'bg-[var(--accent-soft-2)] text-[var(--accent)]'
@@ -519,6 +586,7 @@ export function Header({
                   }`}
                 >
                   <span>{t(item.key)}</span>
+                  {item.locked && <Lock size={13} aria-hidden="true" className="shrink-0 text-[var(--muted)]" />}
                 </button>
               ))}
             </nav>

@@ -1,9 +1,12 @@
+import { Lock } from 'lucide-react';
+import type { TranslationKey } from '@/data/translations';
 import { useLanguage } from '@/lib/ui';
 import type { SectionId } from '@/lib/ui';
 
 export function Footer({
   onHome,
   onCatalog,
+  onCommunity,
   onWaters,
   onFishGuide,
   onDiary,
@@ -16,10 +19,17 @@ export function Footer({
   onGroundbaitCalculator,
   onBaitPicker,
   onPackingList,
+  onRodPicker,
+  onFishId,
+  onFishingTimer,
+  onCatchStats,
+  onPersonalRecords,
   onSection,
+  locked,
 }: {
   onHome: () => void;
   onCatalog: () => void;
+  onCommunity: () => void;
   onWaters: () => void;
   onFishGuide: () => void;
   onDiary: () => void;
@@ -32,9 +42,37 @@ export function Footer({
   onGroundbaitCalculator: () => void;
   onBaitPicker: () => void;
   onPackingList: () => void;
+  onRodPicker: () => void;
+  onFishId: () => void;
+  onFishingTimer: () => void;
+  onCatchStats: () => void;
+  onPersonalRecords: () => void;
   onSection: (section: SectionId) => void;
+  locked: boolean;
 }) {
   const { t } = useLanguage();
+
+  const gatedLinks: Array<{ key: TranslationKey; onClick: () => void }> = [
+    { key: 'communityNav', onClick: onCommunity },
+    { key: 'watersNav', onClick: onWaters },
+    { key: 'fishGuideNav', onClick: onFishGuide },
+    { key: 'diaryNav', onClick: onDiary },
+    { key: 'academyNav', onClick: onAcademy },
+    { key: 'tripCalendarNav', onClick: onTripCalendar },
+    { key: 'biteCalendarNav', onClick: onBiteCalendar },
+    { key: 'rigBuilderNav', onClick: onRigBuilder },
+    { key: 'toolsHubNav', onClick: onTools },
+    { key: 'lineCalcNav', onClick: onLineCalculator },
+    { key: 'groundbaitNav', onClick: onGroundbaitCalculator },
+    { key: 'baitPickerNav', onClick: onBaitPicker },
+    { key: 'packingListNav', onClick: onPackingList },
+    { key: 'rodPickerNav', onClick: onRodPicker },
+    { key: 'fishIdNav', onClick: onFishId },
+    { key: 'fishingTimerNav', onClick: onFishingTimer },
+    { key: 'catchStatsNav', onClick: onCatchStats },
+    { key: 'recordsNav', onClick: onPersonalRecords },
+    { key: 'delivery', onClick: () => onSection('delivery') },
+  ];
 
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--footer-bg)] py-10">
@@ -55,45 +93,17 @@ export function Footer({
           <button onClick={onCatalog} className="font-semibold transition hover:text-[var(--accent)]">
             {t('catalog')}
           </button>
-          <button onClick={onWaters} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('watersNav')}
-          </button>
-          <button onClick={onFishGuide} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('fishGuideNav')}
-          </button>
-          <button onClick={onDiary} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('diaryNav')}
-          </button>
-          <button onClick={onAcademy} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('academyNav')}
-          </button>
-          <button onClick={onTripCalendar} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('tripCalendarNav')}
-          </button>
-          <button onClick={onBiteCalendar} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('biteCalendarNav')}
-          </button>
-          <button onClick={onRigBuilder} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('rigBuilderNav')}
-          </button>
-          <button onClick={onTools} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('toolsHubNav')}
-          </button>
-          <button onClick={onLineCalculator} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('lineCalcNav')}
-          </button>
-          <button onClick={onGroundbaitCalculator} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('groundbaitNav')}
-          </button>
-          <button onClick={onBaitPicker} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('baitPickerNav')}
-          </button>
-          <button onClick={onPackingList} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('packingListNav')}
-          </button>
-          <button onClick={() => onSection('delivery')} className="font-semibold transition hover:text-[var(--accent)]">
-            {t('delivery')}
-          </button>
+          {gatedLinks.map((item) => (
+            <button
+              key={item.key}
+              onClick={item.onClick}
+              title={locked ? t('authRequiredBadge') : undefined}
+              className="inline-flex items-center gap-1.5 font-semibold transition hover:text-[var(--accent)]"
+            >
+              {t(item.key)}
+              {locked && <Lock size={12} className="text-[var(--muted)]" aria-hidden="true" />}
+            </button>
+          ))}
           <button onClick={() => onSection('about')} className="font-semibold transition hover:text-[var(--accent)]">
             {t('about')}
           </button>
